@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Certus.Api/Certus.Api.csproj" />
+  <Project Path="tests/Certus.Tests/Certus.Tests.csproj" />
+</Solution>

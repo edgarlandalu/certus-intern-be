@@ -16,6 +16,7 @@ y Modular Monolith. Es una **migración con paridad**: el frontend no debe notar
 | `../certus-intern-backend/docs/arquitectura.md` | Flujos de petición, autenticación, permisos y persistencia |
 | `../certus-intern-backend/app/` y `tests/` | El comportamiento exacto |
 | `../certus-intern-backend/docs/despliegue.md` | Proxy, cuentas de base de datos, comprobaciones y reversión, antes de tocar Docker o el despliegue |
+| `../certus-intern-backend/docs/auditoria-produccion.md` | Fallas ya corregidas en Python (`S-`, `D-`, `R-`), antes de portar un módulo: ninguna puede reaparecer en C# |
 | `../certus-intern-fe/src/` y `tests/contrato/` | Qué consume el frontend de cada endpoint, antes de portarlo |
 
 `../certus-intern-backend` (Python, la referencia) y `../certus-intern-fe` (frontend) son otros proyectos: desde aquí, solo
@@ -30,6 +31,7 @@ Python, repórtalo y conserva la paridad hasta que el usuario decida.
 - ASP.NET Core Minimal APIs
 - EF Core 10 con SQL Server
 - FluentValidation
+- `Microsoft.AspNetCore.OpenApi` y Swagger UI (Swashbuckle), para documentar la API
 - YARP, para reenviar a FastAPI lo no migrado
 - xUnit, `WebApplicationFactory` y Testcontainers
 - Docker, para el entorno local y el despliegue
@@ -85,7 +87,8 @@ El compilador no las vigila, porque todo vive en un proyecto. Revisa los `using`
   `EXCEPCIONES_POR_ESTATUS` en Python. Un error no previsto responde 500 sin detalles internos.
 - Los 422 de validación conservan el formato de FastAPI: `detail` es una lista de objetos con `loc` y `msg`. El frontend toma
   el último elemento de `loc` como nombre del campo (`["body", "fecha_fin"]`).
-- Documenta cada endpoint en OpenAPI. En producción no se publica ni el documento ni su interfaz.
+- Documenta cada endpoint para Swagger UI (`/docs`): etiqueta del módulo, `WithSummary` y cada respuesta posible con
+  `Produces`, incluidos los errores. Solo se publica en desarrollo; en producción no existen ni el documento ni su interfaz.
 
 ## 6. SEGURIDAD Y DATOS PERSONALES
 
@@ -106,6 +109,25 @@ El **permiso** (`seccion.accion`) dice qué se puede hacer; el **rol base y las 
 - **Logs:** registran identificadores y errores, nunca datos personales, contraseñas, tokens ni cuerpos de peticiones.
 - **Datos de prueba:** siempre ficticios.
 
+### Protecciones de FastAPI que C# conserva
+
+Entre paréntesis, el hallazgo de la auditoría que explica cada una:
+
+- **Acceso (S-01):** en cada petición se revisan la sesión, el empleado (existe y tiene estatus `A`) y la cuenta (no está
+  inactiva). No uses caché para sesión, rol ni permisos: retrasaría una baja o la revocación de un permiso.
+- **Inicio de sesión (S-02):** el intento se cuenta en la base antes de calcular el hash; 5 fallos bloquean el correo 15
+  minutos. Un correo inexistente y una contraseña incorrecta dan el mismo mensaje y tardan lo mismo.
+- **Contraseñas y tokens (S-05, S-11):** 600,000 iteraciones, recálculo de los hashes antiguos al entrar, comparación con
+  `CryptographicOperations.FixedTimeEquals` y valores aleatorios de `RandomNumberGenerator`. Restablecer una contraseña
+  cierra todas las sesiones de esa cuenta; cambiar la propia, las demás.
+- **Escalada de privilegios (S-04, S-08, S-09):** los permisos fijos no se dan ni se quitan, nadie edita sus propios datos
+  laborales ni ajusta su propio saldo, y solo RH asigna puestos y jefaturas.
+- **Último RH (S-12):** ninguna operación deja al sistema sin una persona de RH que pueda entrar.
+- **Datos por rol (S-07):** los campos reservados llegan en `null` a quien no puede verlos, y los de SAP son de solo lectura.
+- **Entradas (S-13):** todo texto tiene largo máximo y todo entero, un rango; los mismos que en Python. Un valor fuera de
+  límite responde 422, nunca 500.
+- **Configuración (S-06):** si falta una variable o es insegura, la API no arranca.
+
 ## 7. PERSISTENCIA
 
 - Hasta la fase 11, el esquema pertenece a Alembic. Los modelos de EF se generan desde la base y se adaptan a ella; si
@@ -118,6 +140,10 @@ El **permiso** (`seccion.accion`) dice qué se puede hacer; el **rol base y las 
   tabla, antes de leer lo que protege y dentro de una transacción explícita: sin ella, `ExecuteUpdateAsync` libera el
   bloqueo al terminar.
 - Traduce las violaciones de índices únicos y llaves foráneas a las mismas excepciones de dominio que Python.
+- **Integridad:** borrar un registro en uso responde 409 y no cambia nada (D-03).
+- **Consultas:** usa LINQ o SQL parametrizado; nunca concatenes valores del usuario. Filtra, aplica el alcance y pagina en
+  SQL, con un orden único. El número de consultas no crece con el número de filas (R-01).
+- **Conexión:** cifrada y con el certificado verificado. `TrustServerCertificate=true` solo se admite en `compose.yaml`.
 - Las credenciales vienen de variables de entorno o user-secrets, nunca del código, los logs o archivos versionados.
 
 ## 8. CÓDIGO
@@ -139,6 +165,7 @@ El **permiso** (`seccion.accion`) dice qué se puede hacer; el **rol base y las 
 - **Mantenible:** sigue la estructura y los patrones de los módulos existentes, y nombra los valores con significado de
   negocio en lugar de dejarlos sueltos en el código.
 - Crea una abstracción solo cuando exista un segundo uso real o la exija una frontera entre capas.
+- Maneja los errores de forma explícita: ningún `catch` vacío ni un valor ambiguo para indicar un fallo.
 - Comenta solo los motivos que el código no muestra.
 
 ## 9. TESTING
@@ -148,6 +175,10 @@ El **permiso** (`seccion.accion`) dice qué se puede hacer; el **rol base y las 
 - **Integración:** persistencia y concurrencia, contra un SQL Server real con Testcontainers. No lo sustituyas por
   SQLite ni por el proveedor InMemory de EF. Mientras Python escriba en las mismas tablas, prueba también peticiones
   simultáneas de un backend contra el otro.
+
+Agrega **solo las pruebas necesarias**: las que fallarían si se rompe una regla de negocio, un permiso, el contrato o la
+concurrencia. Antes de escribir una, busca si otra ya cubre ese comportamiento y amplíala. El código sin lógica propia
+(DTOs, mapeos directos, configuración del framework) se comprueba al ejecutar la aplicación, sin prueba nueva.
 
 Las pruebas `test:contrato` del frontend sirven de base para las de contrato, pero hoy solo levantan Python con SQLite.
 
@@ -209,12 +240,16 @@ pasar al siguiente. Si uno falla, resuélvelo antes de continuar.
    enumerar cada endpoint, regla, permiso, alcance, acción auditada, bloqueo y error que hay que portar.
 3. Presenta el diseño y los archivos que vas a crear o modificar.
 4. Sigue el «Ciclo de cada módulo» del plan.
-5. Ejecuta `dotnet build` y `dotnet test`. Una fase termina solo cuando se cumple su columna «Termina cuando»; si algo no
+5. Ejecuta `docker compose run --rm sdk dotnet test`, que también compila; las advertencias cuentan como errores. Si cambiaste
+   dependencias, ejecuta `dotnet list package --vulnerable --include-transitive` del mismo modo. Una fase termina solo cuando se cumple su columna «Termina cuando»; si algo no
    se pudo ejecutar, dilo.
 6. Actualiza `docs/` si cambió una decisión del plan.
+7. Antes de dar por terminado un módulo, recorre las secciones 6 y 7 y los hallazgos de la auditoría que lo afectan, e
+   indica dónde se cumple cada uno.
 
 Límites:
 
+- No elimines funciones ni debilites una validación, un permiso o una prueba para que algo pase.
 - El plan es exploratorio y tiene pendientes por confirmar. Implementa solo la fase o el módulo que el usuario pida.
 - Modifica únicamente los archivos que la tarea necesita.
 - **No hagas commits ni subas nada, aunque se solicite:** ni `git commit`, ni `git push`, ni pull requests, ni `docker push`,

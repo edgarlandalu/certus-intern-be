@@ -1,0 +1,75 @@
+# Solo para desarrollo: usa la cuenta `sa` y SQL Server Developer.
+# El nombre evita chocar con el Compose de certus-intern-backend, que se llama `certus`.
+name: certus-cs
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Define MSSQL_SA_PASSWORD en .env}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    volumes:
+      - sqlserver:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # SQL Server no crea la base por sí solo.
+  crear-base:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - /opt/mssql-tools18/bin/sqlcmd -C -b -S db -U sa -P "$$MSSQL_SA_PASSWORD" -Q "IF DB_ID('certus') IS NULL CREATE DATABASE certus"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # En desarrollo, su imagen aplica las migraciones de Alembic al arrancar.
+  fastapi:
+    build: ../certus-intern-backend
+    environment:
+      DATABASE_URL: mssql+pymssql://sa:${MSSQL_SA_PASSWORD}@db:1433/certus
+      # Acepta la IP que envía la API de C#. Es seguro porque este servicio no publica su puerto.
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      crear-base:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  api:
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development  # publica Swagger UI en /docs
+      ConnectionStrings__Certus: Server=db;Database=certus;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;Connect Timeout=5
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      FASTAPI_URL: http://fastapi:8000
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      fastapi:
+        condition: service_healthy
+
+  # SDK de .NET para no instalarlo: docker compose run --rm sdk dotnet test
+  sdk:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    profiles: [herramientas]
+    working_dir: /repo
+    volumes:
+      - .:/repo
+      - nuget:/root/.nuget/packages
+
+volumes:
+  sqlserver:
+  nuget:
