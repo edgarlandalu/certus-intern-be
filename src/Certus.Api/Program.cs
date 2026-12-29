@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Certus.Api.Core;
+using Certus.Api.Modules.Auditoria.Presentation;
 using Certus.Api.Modules.Auth.Presentation;
 using Certus.Api.Modules.Calendario.Presentation;
+using Certus.Api.Modules.Organizacion.Presentation;
 using Certus.Api.Modules.Roles.Presentation;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -21,12 +23,15 @@ builder.Services.AddExceptionHandler<ManejadorDeExcepciones>();
 builder.Services.AddCorsDelFrontend(configuracion.OrigenesCors);
 builder.Services.AddSesionObligatoria();
 builder.Services.AddPermisos();
+builder.Services.AddAuditoria();
 builder.Services.AddCalendario();
+builder.Services.AddOrganizacion();
 builder.Services.AddHttpForwarder();
 builder.Services.AddDocumentacion();
 
 var app = builder.Build();
 
+app.UseProxiesConfiables(configuracion.ProxiesConfiables);
 app.UseRegistroDePeticiones();
 app.UseErroresEnJson();
 if (app.Environment.IsDevelopment())
@@ -45,6 +50,11 @@ app.MapSalud();
 if (configuracion.ModulosActivos.Contains(Configuracion.Calendario))
 {
     app.MapCalendario();
+}
+
+if (configuracion.ModulosActivos.Contains(Configuracion.Organizacion))
+{
+    app.MapOrganizacion();
 }
 
 app.MapReenvioAFastApi(configuracion.UrlFastApi);

@@ -1,0 +1,15 @@
+# Contenedor de desarrollo de VS Code. Se suma a ../compose.yaml y comparte su red: la base es `db` y FastAPI, `fastapi`.
+services:
+  devcontainer:
+    # Toma de `api` las variables de entorno, para no repetir aquí la conexión.
+    extends:
+      file: compose.yaml
+      service: api
+    build: !reset null
+    ports: !reset []
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    command: sleep infinity
+    working_dir: /repo
+    volumes:
+      - .:/repo
+      - nuget:/root/.nuget/packages

@@ -1,0 +1,15 @@
+{
+  "name": "Certus API (C#)",
+  // Las rutas del segundo archivo se resuelven desde la carpeta del primero.
+  "dockerComposeFile": ["../compose.yaml", "compose.yaml"],
+  "service": "devcontainer",
+  "workspaceFolder": "/repo",
+  "postCreateCommand": "dotnet restore Certus.slnx",
+  // Cerrar VS Code no detiene la base ni las API.
+  "shutdownAction": "none",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-dotnettools.csharp"]
+    }
+  }
+}

@@ -26,11 +26,12 @@ cuentas de prueba están en el README de ese proyecto.
 
 | Módulo | Lo atiende | Código en C# |
 |---|---|---|
-| `calendario` | C# | Completo |
+| `calendario`, `organizacion` | C# | Completo |
 | `auth` | FastAPI | Parcial: solo valida la sesión |
 | `roles` | FastAPI | Parcial: solo comprueba permisos |
+| `auditoria` | FastAPI | Parcial: solo registra las altas y bajas de jefaturas |
 | `usuarios`, `empleados` | FastAPI | Parcial: solo lectura de las columnas que usan los anteriores |
-| `organizacion`, `perfiles`, `vacaciones`, `auditoria` | FastAPI | Sin empezar |
+| `perfiles`, `vacaciones` | FastAPI | Sin empezar |
 
-`MODULOS_ACTIVOS` indica qué atiende C#. Para devolver `calendario` a FastAPI, agrega `MODULOS_ACTIVOS=` a `.env` y ejecuta
-`docker compose up -d api`.
+`MODULOS_ACTIVOS` indica qué atiende C#. Para devolver un módulo a FastAPI, agrega a `.env` la lista sin él,
+como `MODULOS_ACTIVOS=calendario`, y ejecuta `docker compose up -d api`.

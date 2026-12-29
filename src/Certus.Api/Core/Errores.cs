@@ -1,5 +1,6 @@
 using Certus.Api.Modules.Auth.Domain;
 using Certus.Api.Modules.Calendario.Domain;
+using Certus.Api.Modules.Organizacion.Domain;
 using Certus.Api.Modules.Roles.Domain;
 using Certus.Api.Shared;
 using Microsoft.AspNetCore.Diagnostics;
@@ -40,7 +41,13 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
     {
         TokenInvalidoException => 401,
         AccesoDenegadoException => 403,
-        FechaCalendarioNoEncontradaException => 404,
+        FechaCalendarioNoEncontradaException
+            or DepartamentoNoEncontradoException
+            or PuestoNoEncontradoException
+            or OficinaNoEncontradaException
+            or JefaturaNoEncontradaException
+            or EmpleadoJefeNoEncontradoException => 404,
+        NombreRegistradoException or JefaturaRepetidaException or CatalogoEnUsoException => 409,
         EntradaInvalidaException or FechaCalendarioInvalidaException => 422,
         BadHttpRequestException error => error.StatusCode, // por ejemplo, 413 si el cuerpo es demasiado grande
         _ => null,

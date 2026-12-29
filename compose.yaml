@@ -31,9 +31,10 @@ services:
       db:
         condition: service_healthy
 
-  # En desarrollo, su imagen aplica las migraciones de Alembic al arrancar.
   fastapi:
     build: ../certus-intern-backend
+    # Es el comando de su imagen, sin registro de accesos: guardaría los nombres que se buscan en la URL.
+    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"
     environment:
       DATABASE_URL: mssql+pymssql://sa:${MSSQL_SA_PASSWORD}@db:1433/certus
       # Acepta la IP que envía la API de C#. Es seguro porque este servicio no publica su puerto.
@@ -56,7 +57,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
       FASTAPI_URL: http://fastapi:8000
       # Módulos que atiende C#, separados por comas; los demás los atiende FastAPI.
-      MODULOS_ACTIVOS: ${MODULOS_ACTIVOS-calendario}
+      MODULOS_ACTIVOS: ${MODULOS_ACTIVOS-calendario,organizacion}
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     depends_on:
@@ -126,7 +127,7 @@ services:
       ConnectionStrings__Certus: Server=db;Database=certus_contrato;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;Connect Timeout=5
       CORS_ORIGINS: http://localhost:5173
       FASTAPI_URL: http://contrato-fastapi:8000
-      MODULOS_ACTIVOS: calendario
+      MODULOS_ACTIVOS: calendario,organizacion
     depends_on:
       contrato-fastapi:
         condition: service_healthy

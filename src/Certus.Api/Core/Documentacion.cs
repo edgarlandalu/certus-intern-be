@@ -35,6 +35,24 @@ public static class Documentacion
         });
     }
 
+    /// <summary>Grupo de rutas con su etiqueta y los errores que puede dar cualquiera de ellas.</summary>
+    public static RouteGroupBuilder MapRecurso(this WebApplication app, string ruta, string etiqueta) =>
+        app.MapGroup(ruta)
+            .WithTags(etiqueta)
+            .WithMetadata(
+                new ProducesResponseTypeMetadata(401, typeof(RespuestaError), ["application/json"]),
+                new ProducesResponseTypeMetadata(422, typeof(RespuestaEntradaInvalida), ["application/json"]));
+
+    public static RouteHandlerBuilder ProducesErrores(this RouteHandlerBuilder endpoint, params int[] estatus)
+    {
+        foreach (var codigo in estatus)
+        {
+            endpoint.Produces<RespuestaError>(codigo);
+        }
+
+        return endpoint;
+    }
+
     /// <summary>
     /// Documenta el cuerpo de un endpoint que lo lee con Entrada. No usa Accepts porque ese método también filtra
     /// rutas: una petición con otro Content-Type terminaría en FastAPI.

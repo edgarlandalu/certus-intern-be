@@ -66,6 +66,15 @@ public sealed class Entrada
             ? id
             : Error<Guid>("uuid_parsing", ["path", nombre], "Input should be a valid UUID");
 
+    /// <summary>Lee el id de una ruta que no tiene más parámetros.</summary>
+    public static Guid IdDeRuta(string nombre, string valor)
+    {
+        var entrada = DeParametros();
+        var id = entrada.ParametroId(nombre, valor);
+        entrada.Validar();
+        return id;
+    }
+
     public bool Tiene(string campo) => _cuerpo.TryGetProperty(campo, out _);
 
     /// <summary>Un campo no obligatorio devuelve null si no se envió o si se envió como null.</summary>
@@ -91,6 +100,49 @@ public sealed class Entrada
             ? texto
             : Error<string>(
                 "string_too_long", ["body", campo], $"String should have at most {maximo} {Caracteres(maximo)}");
+    }
+
+    public int? Entero(string campo, int minimo, int maximo, bool obligatorio = false)
+    {
+        if (!TieneValor(campo, obligatorio, out var valor))
+        {
+            return null;
+        }
+
+        object[] loc = ["body", campo];
+        if (valor.ValueKind != JsonValueKind.Number)
+        {
+            return Error<int?>("int_type", loc, "Input should be a valid integer");
+        }
+
+        // Como double, un número enorme también se compara con el rango en lugar de fallar.
+        var numero = valor.GetDouble();
+        if (numero < minimo)
+        {
+            return Error<int?>("greater_than_equal", loc, $"Input should be greater than or equal to {minimo}");
+        }
+
+        if (numero > maximo)
+        {
+            return Error<int?>("less_than_equal", loc, $"Input should be less than or equal to {maximo}");
+        }
+
+        return double.IsInteger(numero)
+            ? (int)numero
+            : Error<int?>(
+                "int_from_float", loc, "Input should be a valid integer, got a number with a fractional part");
+    }
+
+    public Guid? Id(string campo, bool obligatorio = false)
+    {
+        if (!TieneValor(campo, obligatorio, out var valor))
+        {
+            return null;
+        }
+
+        return Guid.TryParse(LeerTexto(valor), out var id)
+            ? id
+            : Error<Guid?>("uuid_parsing", ["body", campo], "Input should be a valid UUID");
     }
 
     public DateOnly? Fecha(string campo, bool obligatorio = false)

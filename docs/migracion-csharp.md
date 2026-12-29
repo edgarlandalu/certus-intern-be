@@ -75,10 +75,13 @@ no permite referencias circulares entre proyectos.
 
 ### Avance (2026-12-29)
 
-- **Fase 0:** el contrato de `calendario` corre contra ambos backends; el de los demás módulos se escribe en su fase.
+- **Fase 0:** los contratos de `calendario` y `organizacion` corren contra ambos backends; el de los demás módulos se
+  escribe en su fase.
 - **Fase 1:** completa, salvo los modelos de EF, que se agregan con el módulo que los usa.
-- **Fase 2:** sesión y permisos listos. Faltan el alcance por rol y la auditoría, que `calendario` no usa.
+- **Fase 2:** sesión y permisos listos. La auditoría registra las acciones de los módulos activos. Falta el alcance por
+  rol, que se porta con `empleados`.
 - **Fase 3:** `calendario` activo en desarrollo. Falta probarlo desde el frontend.
+- **Fase 4:** `organizacion` activo en desarrollo y pasa el contrato. Falta probarlo desde el frontend.
 
 ## Contrato que no debe cambiar
 
@@ -109,4 +112,5 @@ no permite referencias circulares entre proyectos.
 - Falta revisar qué respuestas usa el frontend en cada módulo; se hace al empezar su fase. El formato de los errores ya se
   revisó (`certus-intern-fe/src/core/http/interceptors.ts`).
 - Falta revisar en detalle las reglas de cada módulo; se hace al empezar su fase.
+- Al desplegar: definir `PROXIES_CONFIABLES` con la red del proxy; sin ella, la auditoría guarda la IP del proxy.
 - Antes de empezar: confirmar quién mantendrá el sistema, si hay una plantilla de la empresa y dónde se desplegará.

@@ -1,6 +1,5 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Xunit;
 
 namespace Certus.Tests.Contrato;
@@ -11,6 +10,9 @@ namespace Certus.Tests.Contrato;
 /// </summary>
 public static class Backend
 {
+    /// <summary>Las clases comparten cuentas y registros, así que corren una después de otra.</summary>
+    public const string Coleccion = "Contrato";
+
     private static readonly Dictionary<(string Url, string Cuenta), string> Tokens = [];
 
     public static TheoryData<string> Todos => new(
@@ -44,9 +46,8 @@ public static class Backend
     {
         using var cliente = Anonimo(url);
         var datos = new { email = $"{cuenta}@prueba.certus.mx", password = "Prueba1234" };
-        var respuesta = await cliente.PostAsJsonAsync("auth/login", datos, Cancelacion);
-        respuesta.EnsureSuccessStatusCode();
-        return (await Json(respuesta)).GetProperty("token").GetString()!;
+        var sesion = await cliente.PostAsJsonAsync("auth/login", datos, Cancelacion).Espera(200);
+        return sesion.GetProperty("token").GetString()!;
     }
 
     public static async Task<HttpResponseMessage> Enviar(
@@ -58,6 +59,6 @@ public static class Backend
             },
             Cancelacion);
 
-    public static Task<JsonElement> Json(HttpResponseMessage respuesta) =>
-        respuesta.Content.ReadFromJsonAsync<JsonElement>(Cancelacion);
+    public static async Task<Guid> IdEmpleado(HttpClient cliente) =>
+        (await cliente.Enviar("GET", "roles/me").Espera(200)).Id("id_empleado");
 }

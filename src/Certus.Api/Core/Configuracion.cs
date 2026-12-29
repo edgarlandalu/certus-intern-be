@@ -1,11 +1,20 @@
+using System.Net;
+
 namespace Certus.Api.Core;
 
+/// <param name="ProxiesConfiables">Redes cuyo X-Forwarded-For se acepta; vacía, no se acepta de nadie.</param>
 public sealed record Configuracion(
-    string CadenaConexion, string[] OrigenesCors, string UrlFastApi, string[] ModulosActivos)
+    string CadenaConexion,
+    string[] OrigenesCors,
+    string UrlFastApi,
+    string[] ModulosActivos,
+    IPNetwork[] ProxiesConfiables)
 {
     public const string Calendario = "calendario";
 
-    private static readonly string[] Modulos = [Calendario];
+    public const string Organizacion = "organizacion";
+
+    private static readonly string[] Modulos = [Calendario, Organizacion];
 
     /// <summary>Si falta una variable obligatoria o es insegura, la API no arranca.</summary>
     public static Configuracion Leer(IConfiguration valores)
@@ -27,8 +36,16 @@ public sealed record Configuracion(
             Obligatoria(valores, "ConnectionStrings:Certus"),
             origenes,
             Obligatoria(valores, "FASTAPI_URL"),
-            activos);
+            activos,
+            [.. Lista(valores["PROXIES_CONFIABLES"] ?? "").Select(Red)]);
     }
+
+    /// <summary>Una red /0 confiaría en cualquiera y permitiría falsificar la IP de la auditoría.</summary>
+    private static IPNetwork Red(string valor) =>
+        IPNetwork.TryParse(valor, out var red) && red.PrefixLength > 0
+            ? red
+            : throw new InvalidOperationException(
+                $"PROXIES_CONFIABLES necesita redes como 172.18.0.5/32, no {valor}");
 
     private static string[] Lista(string valor) =>
         valor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

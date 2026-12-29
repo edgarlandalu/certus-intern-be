@@ -15,6 +15,11 @@ public static class Permiso
     public const string CalendarioCrear = "calendario.crear";
     public const string CalendarioEditar = "calendario.editar";
     public const string CalendarioBorrar = "calendario.borrar";
+    public const string CatalogosCrear = "catalogos.crear";
+    public const string CatalogosEditar = "catalogos.editar";
+    public const string CatalogosBorrar = "catalogos.borrar";
+    public const string JefesCrear = "jefes.crear";
+    public const string JefesDarDeBaja = "jefes.dar_de_baja";
 }
 
 /// <param name="PermisosEditados">Los que guardó RH, o null si nunca se editó el rol.</param>

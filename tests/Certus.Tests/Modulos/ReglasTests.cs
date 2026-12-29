@@ -1,7 +1,9 @@
+using Certus.Api.Core;
 using Certus.Api.Modules.Auth.Application;
 using Certus.Api.Modules.Auth.Domain;
 using Certus.Api.Modules.Calendario.Domain;
 using Certus.Api.Modules.Roles.Domain;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace Certus.Tests.Modulos;
@@ -28,6 +30,23 @@ public sealed class ReglasTests
     [InlineData(NombreRol.RH, Permiso.CalendarioEditar, false)]
     public void Los_permisos_editados_sustituyen_a_los_del_rol_base(NombreRol rolBase, string? editado, bool esperado) =>
         Assert.Equal(esperado, new Rol(rolBase, editado is null ? null : [editado]).Tiene(Permiso.CalendarioCrear));
+
+    [Theory]
+    [InlineData("0.0.0.0/0")]
+    [InlineData("proxy")]
+    public void No_arranca_si_confiaria_en_la_IP_que_mande_cualquiera(string redes)
+    {
+        var valores = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Certus"] = "x",
+            ["CORS_ORIGINS"] = "http://frontend.test",
+            ["FASTAPI_URL"] = "http://fastapi.test",
+            ["PROXIES_CONFIABLES"] = redes,
+        }).Build();
+
+        var error = Assert.Throws<InvalidOperationException>(() => Configuracion.Leer(valores));
+        Assert.Contains("PROXIES_CONFIABLES", error.Message);
+    }
 
     [Fact]
     public async Task Una_sesion_vencida_se_rechaza_y_se_borra()

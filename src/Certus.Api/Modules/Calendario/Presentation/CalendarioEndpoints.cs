@@ -23,7 +23,7 @@ public static class CalendarioEndpoints
     public static void MapCalendario(this WebApplication app)
     {
         var calendario = app.MapGroup("/api/v1/calendario")
-            .WithTags("calendario")
+            .WithTags("Calendario")
             .WithMetadata(
                 new ProducesResponseTypeMetadata(401, typeof(RespuestaError), ["application/json"]),
                 new ProducesResponseTypeMetadata(422, typeof(RespuestaEntradaInvalida), ["application/json"]));
