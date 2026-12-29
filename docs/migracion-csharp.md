@@ -1,0 +1,101 @@
+# Plan de migración a C#
+
+> **Estado:** exploratorio, escrito el 2026-12-29. Nadie ha pedido ni aprobado la migración; el stack vigente es el de
+> [`AGENTS.md`](../../AGENTS.md).
+
+**Objetivo:** pasar el backend de FastAPI a ASP.NET Core módulo por módulo, sin cambios en el frontend.
+
+**Referencia:** este proyecto. Su organización está en [`arquitectura.md`](../arquitectura.md) y las reglas de cada
+módulo, en [`modulos.md`](../modulos.md).
+
+## Estrategia
+
+La API de C# se pone delante, en la misma URL. Atiende lo ya migrado y reenvía lo demás a FastAPI:
+
+```
+Front ──> API C# ──┬── módulo migrado ────> SQL Server
+                   └── lo demás (YARP) ──> FastAPI ──> SQL Server
+```
+
+- Las sesiones están en la tabla `sesiones`, así que un mismo token sirve en los dos backends.
+- Cada módulo se activa por configuración. Si falla, se desactiva y Python lo vuelve a atender.
+
+## Stack
+
+| Necesidad | Elección |
+|---|---|
+| Plataforma | .NET 10 LTS, ASP.NET Core Minimal APIs |
+| Datos | EF Core 10 con SQL Server |
+| Validación | FluentValidation |
+| Reenvío a Python | YARP |
+| Pruebas | xUnit, `WebApplicationFactory` y Testcontainers |
+
+Sin MediatR ni AutoMapper: no hacen falta y sus versiones nuevas tienen licencia comercial.
+
+## Estructura
+
+```
+src/Certus.Api/
+├── Program.cs
+├── Core/       # configuración, errores
+├── Shared/     # DbContext, paginación, FechaLocal, PATCH
+└── Modules/<Modulo>/{Domain,Application,Infrastructure,Presentation}
+tests/Certus.Tests/
+```
+
+Un solo proyecto, no uno por módulo: `empleados` y `organizacion`, y también `auth` y `roles`, dependen entre sí, y .NET
+no permite referencias circulares entre proyectos.
+
+## Fases
+
+| # | Fase | Qué incluye | Termina cuando |
+|---|---|---|---|
+| 0 | Contrato | Guardar el OpenAPI y escribir pruebas HTTP que corran contra ambos backends | Pasan contra Python |
+| 1 | Base | Reenvío, CORS, errores, `/health` y modelos EF generados desde la base | El front funciona a través de C# con todo reenviado |
+| 2 | Identidad, solo lectura | Validar el token; resolver rol, permisos y alcance; escribir la auditoría | Un token emitido por Python da el mismo alcance en C# |
+| 3 | `calendario` | Piloto pequeño para probar todo el proceso | Se activó y se desactivó sin afectar al front |
+| 4 | `organizacion` | Departamentos, puestos, oficinas y jefes | Pasa el contrato |
+| 5 | `perfiles` | CRUD | Pasa el contrato |
+| 6 | `empleados` | Alcance por rol, filtros y campos reservados | Pasa el contrato con cada rol |
+| 7 | `usuarios` | Listados y edición | Pasa el contrato |
+| 8 | `roles`, escritura | Catálogo, permisos y la regla del último RH | Pasan el contrato y las pruebas de concurrencia |
+| 9 | `auth`, escritura | Login, bloqueo por intentos, contraseñas y `/empleados/{id}/acceso` | Entran las cuentas existentes, también con hash antiguo |
+| 10 | `vacaciones` | Saldo, solicitudes, aprobaciones y motivos | Pasan el contrato y las pruebas de concurrencia |
+| 11 | Cierre | Portar `crear_primer_rh` y `seed_vacaciones`, retirar Python y crear la migración inicial de EF | Nada se reenvía a FastAPI |
+
+### Ciclo de cada módulo
+
+1. Escribir sus pruebas de contrato y pasarlas contra Python.
+2. Portar el dominio junto con sus pruebas unitarias.
+3. Portar los casos de uso y después los repositorios.
+4. Crear los endpoints y pasar las mismas pruebas de contrato contra C#.
+5. Activarlo y conservar la versión de Python hasta la fase 11.
+
+## Contrato que no debe cambiar
+
+- **JSON:** `snake_case`; fechas con hora en UTC con `Z`; fechas sin hora como `YYYY-MM-DD`.
+- **Errores:** `{"detail": "..."}` con los códigos de `EXCEPCIONES_POR_ESTATUS` (`app/core/exceptions.py`).
+- **Errores de validación:** 422 con una lista en `detail`. ASP.NET usa otro formato, hay que convertirlo.
+- **`PATCH`:** distingue un campo no enviado de uno enviado como `null` y exige al menos uno. En C# requiere un tipo
+  propio.
+- **Listados:** `limit`, `offset` y la cabecera `X-Total-Count`, también expuesta en CORS.
+- **Rutas:** prefijo `/api/v1`, con y sin barra final.
+- **Contraseñas:** `iteraciones$salt$digest`, PBKDF2-SHA256; los hashes antiguos, `salt$digest`, usan 100,000 iteraciones.
+  El salt se usa como texto UTF-8, sin decodificar el hexadecimal.
+- **Sesiones:** se guarda el SHA-256 del token en hexadecimal, nunca el token.
+- **Fecha local:** `America/Tijuana`.
+
+## Reglas durante la convivencia
+
+1. Solo Alembic modifica el esquema hasta la fase 11.
+2. Un módulo activo en C# ya no recibe cambios en Python.
+3. CORS se responde en un solo lugar, para no duplicar cabeceras.
+4. Las pruebas de concurrencia corren contra un SQL Server real.
+
+## Riesgos y pendientes
+
+- Las pruebas de API actuales no sirven directamente contra C#: sustituyen dependencias internas de FastAPI. Por eso la
+  fase 0 es indispensable.
+- Falta revisar qué respuestas y mensajes de error usa el frontend.
+- Falta revisar en detalle las reglas de cada módulo; se hace al empezar su fase.
+- Antes de empezar: confirmar quién mantendrá el sistema, si hay una plantilla de la empresa y dónde se desplegará.
