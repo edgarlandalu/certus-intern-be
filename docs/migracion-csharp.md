@@ -1,12 +1,13 @@
 # Plan de migración a C#
 
-> **Estado:** exploratorio, escrito el 2026-12-29. Nadie ha pedido ni aprobado la migración; el stack vigente es el de
-> [`AGENTS.md`](../../AGENTS.md).
+> **Estado:** exploratorio, escrito el 2026-12-29. Nadie ha pedido ni aprobado la migración; el backend vigente
+> es el de Python. Las reglas para trabajar en este proyecto están en [`AGENTS.md`](../AGENTS.md).
 
 **Objetivo:** pasar el backend de FastAPI a ASP.NET Core módulo por módulo, sin cambios en el frontend.
 
-**Referencia:** este proyecto. Su organización está en [`arquitectura.md`](../arquitectura.md) y las reglas de cada
-módulo, en [`modulos.md`](../modulos.md).
+**Referencia:** el proyecto `certus-intern-backend`, en una carpeta hermana. Su organización está en
+[`arquitectura.md`](../../certus-intern-backend/docs/arquitectura.md) y las reglas de cada módulo, en
+[`modulos.md`](../../certus-intern-backend/docs/modulos.md).
 
 ## Estrategia
 
@@ -76,6 +77,7 @@ no permite referencias circulares entre proyectos.
 - **JSON:** `snake_case`; fechas con hora en UTC con `Z`; fechas sin hora como `YYYY-MM-DD`.
 - **Errores:** `{"detail": "..."}` con los códigos de `EXCEPCIONES_POR_ESTATUS` (`app/core/exceptions.py`).
 - **Errores de validación:** 422 con una lista en `detail`. ASP.NET usa otro formato, hay que convertirlo.
+  El frontend lee `loc` y `msg` de cada elemento.
 - **`PATCH`:** distingue un campo no enviado de uno enviado como `null` y exige al menos uno. En C# requiere un tipo
   propio.
 - **Listados:** `limit`, `offset` y la cabecera `X-Total-Count`, también expuesta en CORS.
@@ -96,6 +98,7 @@ no permite referencias circulares entre proyectos.
 
 - Las pruebas de API actuales no sirven directamente contra C#: sustituyen dependencias internas de FastAPI. Por eso la
   fase 0 es indispensable.
-- Falta revisar qué respuestas y mensajes de error usa el frontend.
+- Falta revisar qué respuestas usa el frontend en cada módulo; se hace al empezar su fase. El formato de los errores ya se
+  revisó (`certus-intern-fe/src/core/http/interceptors.ts`).
 - Falta revisar en detalle las reglas de cada módulo; se hace al empezar su fase.
 - Antes de empezar: confirmar quién mantendrá el sistema, si hay una plantilla de la empresa y dónde se desplegará.
