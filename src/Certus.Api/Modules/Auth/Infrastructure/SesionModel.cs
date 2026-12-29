@@ -1,0 +1,23 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Certus.Api.Modules.Auth.Infrastructure;
+
+public sealed class SesionModel
+{
+    public required string TokenHash { get; init; }
+    public Guid IdUsuario { get; init; }
+    public DateTimeOffset Vencimiento { get; init; }
+}
+
+public sealed class SesionConfiguration : IEntityTypeConfiguration<SesionModel>
+{
+    public void Configure(EntityTypeBuilder<SesionModel> tabla)
+    {
+        tabla.ToTable("sesiones");
+        tabla.HasKey(s => s.TokenHash);
+        tabla.Property(s => s.TokenHash).HasColumnName("token_hash").HasMaxLength(64).IsUnicode(false);
+        tabla.Property(s => s.IdUsuario).HasColumnName("id_usuario");
+        tabla.Property(s => s.Vencimiento).HasColumnName("vencimiento");
+    }
+}

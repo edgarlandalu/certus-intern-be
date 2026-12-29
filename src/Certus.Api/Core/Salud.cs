@@ -8,7 +8,7 @@ public static class Salud
 {
     public static void MapSalud(this WebApplication app)
     {
-        var salud = app.MapGroup("/api/v1/health").WithTags("health");
+        var salud = app.MapGroup("/api/v1/health").WithTags("health").AllowAnonymous();
 
         salud.MapGet("/", () => new EstadoSalud("ok"))
             .WithSummary("La API responde");

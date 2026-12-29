@@ -12,9 +12,25 @@ Copy-Item .env.example .env                  # y cambia la clave
 docker compose up --build -d                 # SQL Server, FastAPI y la API de C#
 docker compose exec -e PERMITIR_DATOS_PRUEBA=1 fastapi python -m scripts.seed_vacaciones   # cuentas ficticias, una sola vez
 docker compose run --rm sdk dotnet test      # pruebas
+docker compose --profile contrato build      # pruebas de contrato contra Python y C#, en una base aparte
+docker compose run --rm contrato
+docker compose --profile contrato rm -sf contrato-api contrato-fastapi contrato-base
 docker compose down                          # detener; conserva la base
 ```
 
 La API responde en `http://localhost:8080/api/v1` y se documenta en `http://localhost:8080/docs` (Swagger UI, solo en
 desarrollo). Arriba a la derecha se elige entre los endpoints de C# y los de FastAPI. Su base es independiente de la de `certus-intern-backend`; las
 cuentas de prueba están en el README de ese proyecto.
+
+## Estado de los módulos
+
+| Módulo | Lo atiende | Código en C# |
+|---|---|---|
+| `calendario` | C# | Completo |
+| `auth` | FastAPI | Parcial: solo valida la sesión |
+| `roles` | FastAPI | Parcial: solo comprueba permisos |
+| `usuarios`, `empleados` | FastAPI | Parcial: solo lectura de las columnas que usan los anteriores |
+| `organizacion`, `perfiles`, `vacaciones`, `auditoria` | FastAPI | Sin empezar |
+
+`MODULOS_ACTIVOS` indica qué atiende C#. Para devolver `calendario` a FastAPI, agrega `MODULOS_ACTIVOS=` a `.env` y ejecuta
+`docker compose up -d api`.

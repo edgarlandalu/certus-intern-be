@@ -102,6 +102,7 @@ public sealed class BaseDeLaApiTests : IAsyncLifetime
     [InlineData("FASTAPI_URL", "")]
     [InlineData("CORS_ORIGINS", "")]
     [InlineData("CORS_ORIGINS", "*")]
+    [InlineData("MODULOS_ACTIVOS", "inexistente")]
     public void Una_configuracion_insegura_impide_arrancar(string nombre, string valor)
     {
         var valores = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

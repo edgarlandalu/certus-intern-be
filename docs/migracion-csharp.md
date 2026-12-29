@@ -27,11 +27,12 @@ Front ──> API C# ──┬── módulo migrado ────> SQL Server
 |---|---|
 | Plataforma | .NET 10 LTS, ASP.NET Core Minimal APIs |
 | Datos | EF Core 10 con SQL Server |
-| Validación | FluentValidation |
+| Validación | Lector propio (`Shared/Entrada.cs`) |
 | Reenvío a Python | YARP |
 | Pruebas | xUnit, `WebApplicationFactory` y Testcontainers |
 
-Sin MediatR ni AutoMapper: no hacen falta y sus versiones nuevas tienen licencia comercial.
+Sin MediatR ni AutoMapper: no hacen falta y sus versiones nuevas tienen licencia comercial. Sin FluentValidation: valida
+después de convertir el JSON, que se detiene en el primer tipo incorrecto, y el contrato pide todos los errores juntos.
 
 ## Estructura
 
@@ -71,6 +72,13 @@ no permite referencias circulares entre proyectos.
 3. Portar los casos de uso y después los repositorios.
 4. Crear los endpoints y pasar las mismas pruebas de contrato contra C#.
 5. Activarlo y conservar la versión de Python hasta la fase 11.
+
+### Avance (2026-12-29)
+
+- **Fase 0:** el contrato de `calendario` corre contra ambos backends; el de los demás módulos se escribe en su fase.
+- **Fase 1:** completa, salvo los modelos de EF, que se agregan con el módulo que los usa.
+- **Fase 2:** sesión y permisos listos. Faltan el alcance por rol y la auditoría, que `calendario` no usa.
+- **Fase 3:** `calendario` activo en desarrollo. Falta probarlo desde el frontend.
 
 ## Contrato que no debe cambiar
 

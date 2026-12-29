@@ -30,7 +30,6 @@ Python, repórtalo y conserva la paridad hasta que el usuario decida.
 - .NET 10 LTS y C# con `Nullable` habilitado
 - ASP.NET Core Minimal APIs
 - EF Core 10 con SQL Server
-- FluentValidation
 - `Microsoft.AspNetCore.OpenApi` y Swagger UI (Swashbuckle), para documentar la API
 - YARP, para reenviar a FastAPI lo no migrado
 - xUnit, `WebApplicationFactory` y Testcontainers
@@ -70,7 +69,7 @@ Cada módulo crea solo las carpetas que necesita.
 
 El compilador no las vigila, porque todo vive en un proyecto. Revisa los `using` de cada archivo que toques:
 
-- Domain usa solo C# y la biblioteca base: nada de ASP.NET Core, EF Core o FluentValidation.
+- Domain usa solo C# y la biblioteca base: nada de ASP.NET Core ni EF Core.
 - Application depende únicamente del Domain de su módulo.
 - Domain y Application pueden usar lo de `Shared/` que no dependa de EF Core ni de ASP.NET Core, como `FechaLocal`.
 - Infrastructure implementa las interfaces definidas en Domain y Application.
@@ -82,7 +81,8 @@ El compilador no las vigila, porque todo vive en un proyecto. Revisa los `using`
 
 - Agrupa los endpoints de cada módulo con `MapGroup` bajo `/api/v1`, en un método de extensión que `Program.cs` invoca.
 - Usa `record` separados para requests y responses. Las entidades de dominio y los modelos de EF no salen por HTTP.
-- FluentValidation valida la forma de la entrada; las reglas de negocio van en Domain.
+- `Entrada` (`Shared/Entrada.cs`) lee y valida la forma de parámetros y cuerpos; las reglas de negocio van en Domain. Reúne
+  los errores de todos los campos, como FastAPI, y en un `PATCH` distingue un campo no enviado de uno en `null`.
 - Las excepciones de dominio se traducen a HTTP en un solo lugar de `Core/`, con los mismos códigos y mensajes que
   `EXCEPCIONES_POR_ESTATUS` en Python. Un error no previsto responde 500 sin detalles internos.
 - Los 422 de validación conservan el formato de FastAPI: `detail` es una lista de objetos con `loc` y `msg`. El frontend toma
@@ -170,7 +170,9 @@ Entre paréntesis, el hallazgo de la auditoría que explica cada una:
 
 ## 9. TESTING
 
-- **Contrato:** pruebas HTTP que corren sin cambios contra Python y contra C#. Son la prueba de paridad.
+- **Contrato:** pruebas HTTP que corren sin cambios contra Python y contra C#. Son la prueba de paridad. Están en
+  `tests/Certus.Tests/Contrato/` y se ejecutan con `docker compose --profile contrato build` y
+  `docker compose run --rm contrato`, en una base aparte.
 - **Unitarias:** dominio y casos de uso, con repositorios en memoria y sin base de datos.
 - **Integración:** persistencia y concurrencia, contra un SQL Server real con Testcontainers. No lo sustituyas por
   SQLite ni por el proveedor InMemory de EF. Mientras Python escriba en las mismas tablas, prueba también peticiones
@@ -238,12 +240,13 @@ pasar al siguiente. Si uno falla, resuélvelo antes de continuar.
    empezar.
 2. Lee las reglas del módulo, su código y sus pruebas en Python, y cómo lo consume el frontend. Terminas cuando puedas
    enumerar cada endpoint, regla, permiso, alcance, acción auditada, bloqueo y error que hay que portar.
-3. Presenta el diseño y los archivos que vas a crear o modificar.
+3. Presenta el diseño, los archivos que vas a crear o modificar y qué piezas de otros módulos necesita. Si agregas código
+   en la carpeta de otro módulo, espera la aprobación del usuario antes de escribirlo.
 4. Sigue el «Ciclo de cada módulo» del plan.
 5. Ejecuta `docker compose run --rm sdk dotnet test`, que también compila; las advertencias cuentan como errores. Si cambiaste
    dependencias, ejecuta `dotnet list package --vulnerable --include-transitive` del mismo modo. Una fase termina solo cuando se cumple su columna «Termina cuando»; si algo no
    se pudo ejecutar, dilo.
-6. Actualiza `docs/` si cambió una decisión del plan.
+6. Actualiza `docs/` si cambió una decisión del plan, y la tabla de estado del `README.md`.
 7. Antes de dar por terminado un módulo, recorre las secciones 6 y 7 y los hallazgos de la auditoría que lo afectan, e
    indica dónde se cumple cada uno.
 

@@ -55,6 +55,8 @@ services:
       ConnectionStrings__Certus: Server=db;Database=certus;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;Connect Timeout=5
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
       FASTAPI_URL: http://fastapi:8000
+      # Módulos que atiende C#, separados por comas; los demás los atiende FastAPI.
+      MODULOS_ACTIVOS: ${MODULOS_ACTIVOS-calendario}
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     depends_on:
@@ -69,6 +71,65 @@ services:
     volumes:
       - .:/repo
       - nuget:/root/.nuget/packages
+
+  # Pruebas de contrato contra ambos backends: docker compose run --rm contrato
+  # Usan la base certus_contrato, con datos ficticios, para no tocar la de desarrollo.
+  contrato:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    profiles: [contrato]
+    working_dir: /repo
+    command: dotnet test
+    environment:
+      CONTRATO_URLS: http://contrato-fastapi:8000,http://contrato-api:8080
+    volumes:
+      - .:/repo
+      - nuget:/root/.nuget/packages
+    depends_on:
+      contrato-api:
+        condition: service_started
+
+  contrato-base:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: [contrato]
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - /opt/mssql-tools18/bin/sqlcmd -C -b -S db -U sa -P "$$MSSQL_SA_PASSWORD" -Q "IF DB_ID('certus_contrato') IS NULL CREATE DATABASE certus_contrato"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  contrato-fastapi:
+    build: ../certus-intern-backend
+    profiles: [contrato]
+    # El script de datos falla si ya se ejecutó; en ese caso las cuentas ya existen.
+    command: sh -c "alembic upgrade head && (python -m scripts.seed_vacaciones || true) && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    environment:
+      DATABASE_URL: mssql+pymssql://sa:${MSSQL_SA_PASSWORD}@db:1433/certus_contrato
+      PERMITIR_DATOS_PRUEBA: "1"
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      contrato-base:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  contrato-api:
+    build: .
+    profiles: [contrato]
+    environment:
+      ConnectionStrings__Certus: Server=db;Database=certus_contrato;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;Connect Timeout=5
+      CORS_ORIGINS: http://localhost:5173
+      FASTAPI_URL: http://contrato-fastapi:8000
+      MODULOS_ACTIVOS: calendario
+    depends_on:
+      contrato-fastapi:
+        condition: service_healthy
 
 volumes:
   sqlserver:

@@ -1,6 +1,14 @@
+using Certus.Api.Modules.Auth.Domain;
+using Certus.Api.Modules.Calendario.Domain;
+using Certus.Api.Modules.Roles.Domain;
+using Certus.Api.Shared;
+using Microsoft.AspNetCore.Diagnostics;
+
 namespace Certus.Api.Core;
 
 public sealed record RespuestaError(string Detail);
+
+public sealed record RespuestaEntradaInvalida(IReadOnlyList<ErrorDeEntrada> Detail);
 
 public static class Errores
 {
@@ -8,4 +16,33 @@ public static class Errores
     public static void UseErroresEnJson(this WebApplication app) =>
         app.UseExceptionHandler(manejador => manejador.Run(contexto =>
             contexto.Response.WriteAsJsonAsync(new RespuestaError("Error interno del servidor"))));
+}
+
+/// <summary>Traduce las excepciones previstas. Toda excepción de dominio nueva se registra aquí; si no, responde 500.</summary>
+public sealed class ManejadorDeExcepciones : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext contexto, Exception excepcion, CancellationToken cancelacion)
+    {
+        if (Estatus(excepcion) is not { } estatus)
+        {
+            return false;
+        }
+
+        contexto.Response.StatusCode = estatus;
+        await (excepcion is EntradaInvalidaException entrada
+            ? contexto.Response.WriteAsJsonAsync(new RespuestaEntradaInvalida(entrada.Errores), cancelacion)
+            : contexto.Response.WriteAsJsonAsync(new RespuestaError(excepcion.Message), cancelacion));
+        return true;
+    }
+
+    private static int? Estatus(Exception excepcion) => excepcion switch
+    {
+        TokenInvalidoException => 401,
+        AccesoDenegadoException => 403,
+        FechaCalendarioNoEncontradaException => 404,
+        EntradaInvalidaException or FechaCalendarioInvalidaException => 422,
+        BadHttpRequestException error => error.StatusCode, // por ejemplo, 413 si el cuerpo es demasiado grande
+        _ => null,
+    };
 }
