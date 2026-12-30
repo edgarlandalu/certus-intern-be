@@ -1,6 +1,7 @@
 using Certus.Api.Modules.Auth.Domain;
 using Certus.Api.Modules.Calendario.Domain;
 using Certus.Api.Modules.Organizacion.Domain;
+using Certus.Api.Modules.Perfiles.Domain;
 using Certus.Api.Modules.Roles.Domain;
 using Certus.Api.Shared;
 using Microsoft.AspNetCore.Diagnostics;
@@ -46,9 +47,14 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or PuestoNoEncontradoException
             or OficinaNoEncontradaException
             or JefaturaNoEncontradaException
-            or EmpleadoJefeNoEncontradoException => 404,
-        NombreRegistradoException or JefaturaRepetidaException or CatalogoEnUsoException => 409,
-        EntradaInvalidaException or FechaCalendarioInvalidaException => 422,
+            or EmpleadoJefeNoEncontradoException
+            or PerfilNoEncontradoException => 404,
+        NombreRegistradoException
+            or JefaturaRepetidaException
+            or CatalogoEnUsoException
+            or PerfilRepetidoException
+            or PerfilEnUsoException => 409,
+        EntradaInvalidaException or FechaCalendarioInvalidaException or PerfilReferenciaInexistenteException => 422,
         BadHttpRequestException error => error.StatusCode, // por ejemplo, 413 si el cuerpo es demasiado grande
         _ => null,
     };

@@ -5,6 +5,7 @@ using Certus.Api.Modules.Auditoria.Presentation;
 using Certus.Api.Modules.Auth.Presentation;
 using Certus.Api.Modules.Calendario.Presentation;
 using Certus.Api.Modules.Organizacion.Presentation;
+using Certus.Api.Modules.Perfiles.Presentation;
 using Certus.Api.Modules.Roles.Presentation;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,7 @@ builder.Services.AddPermisos();
 builder.Services.AddAuditoria();
 builder.Services.AddCalendario();
 builder.Services.AddOrganizacion();
+builder.Services.AddPerfiles();
 builder.Services.AddHttpForwarder();
 builder.Services.AddDocumentacion();
 
@@ -55,6 +57,11 @@ if (configuracion.ModulosActivos.Contains(Configuracion.Calendario))
 if (configuracion.ModulosActivos.Contains(Configuracion.Organizacion))
 {
     app.MapOrganizacion();
+}
+
+if (configuracion.ModulosActivos.Contains(Configuracion.Perfiles))
+{
+    app.MapPerfiles();
 }
 
 app.MapReenvioAFastApi(configuracion.UrlFastApi);

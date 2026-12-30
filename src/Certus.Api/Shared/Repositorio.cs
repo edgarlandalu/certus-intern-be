@@ -62,6 +62,9 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
     /// <summary>Error si la tabla rechaza el registro; null deja pasar el de la base.</summary>
     protected virtual Exception? Duplicado() => null;
 
+    /// <summary>Error si el registro apunta a otro que no existe; si no se define, se informa como duplicado.</summary>
+    protected virtual Exception? ReferenciaInexistente() => Duplicado();
+
     /// <summary>Error si otras filas apuntan al registro que se borra; null deja pasar el de la base.</summary>
     protected virtual Exception? EnUso() => null;
 
@@ -72,10 +75,16 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
             await db.SaveChangesAsync(cancelacion);
         }
         catch (DbUpdateException error) when (
-            error.InnerException is SqlException { Number: LlaveForanea or IndiceUnico or RestriccionUnica }
-            && Duplicado() is not null)
+            error.InnerException is SqlException causa && Rechazo(causa.Number) is { } rechazo)
         {
-            throw Duplicado()!;
+            throw rechazo;
         }
     }
+
+    private Exception? Rechazo(int numero) => numero switch
+    {
+        IndiceUnico or RestriccionUnica => Duplicado(),
+        LlaveForanea => ReferenciaInexistente(),
+        _ => null,
+    };
 }

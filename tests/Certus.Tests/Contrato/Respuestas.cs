@@ -3,9 +3,21 @@ using Xunit;
 
 namespace Certus.Tests.Contrato;
 
-/// <summary>Comprobaciones que comparten las pruebas de contrato.</summary>
+/// <summary>Datos y comprobaciones que comparten las pruebas de contrato.</summary>
 public static class Respuestas
 {
+    public const string IdInexistente = "00000000-0000-0000-0000-000000000000";
+
+    public static string Unico() => $"Contrato {Guid.NewGuid():N}";
+
+    public static string Json(object datos) => JsonSerializer.Serialize(datos);
+
+    public static void EsReciente(JsonElement fecha)
+    {
+        Assert.EndsWith("Z", fecha.GetString());
+        Assert.InRange(fecha.GetDateTimeOffset(), DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5));
+    }
+
     public static async Task<JsonElement> Espera(this Task<HttpResponseMessage> peticion, int estatus)
     {
         var respuesta = await peticion;

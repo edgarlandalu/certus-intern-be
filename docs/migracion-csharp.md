@@ -73,15 +73,18 @@ no permite referencias circulares entre proyectos.
 4. Crear los endpoints y pasar las mismas pruebas de contrato contra C#.
 5. Activarlo y conservar la versión de Python hasta la fase 11.
 
-### Avance (2026-12-29)
+### Avance (2026-12-30)
 
-- **Fase 0:** los contratos de `calendario` y `organizacion` corren contra ambos backends; el de los demás módulos se
-  escribe en su fase.
+- **Fase 0:** los contratos de `calendario`, `organizacion` y `perfiles` corren contra ambos backends; el de los demás
+  módulos se escribe en su fase.
 - **Fase 1:** completa, salvo los modelos de EF, que se agregan con el módulo que los usa.
 - **Fase 2:** sesión y permisos listos. La auditoría registra las acciones de los módulos activos. Falta el alcance por
   rol, que se porta con `empleados`.
-- **Fase 3:** `calendario` activo en desarrollo. Falta probarlo desde el frontend.
-- **Fase 4:** `organizacion` activo en desarrollo y pasa el contrato. Falta probarlo desde el frontend.
+- **Fase 3:** `calendario` activo en desarrollo y pasa el contrato. Desde el frontend funciona la lectura; falta crear,
+  editar y borrar una fecha, y desactivar y reactivar el módulo.
+- **Fase 4:** `organizacion` activo en desarrollo y pasa el contrato. Desde el frontend funcionan la lectura de sus cuatro
+  pantallas y el alta de departamentos; faltan las demás escrituras y el 409 al borrar un registro en uso.
+- **Fase 5:** `perfiles` activo en desarrollo y pasa el contrato. Falta probarlo desde el frontend.
 
 ## Contrato que no debe cambiar
 

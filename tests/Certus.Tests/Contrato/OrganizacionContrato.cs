@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Xunit;
+using static Certus.Tests.Contrato.Respuestas;
 
 namespace Certus.Tests.Contrato;
 
@@ -8,7 +9,6 @@ public sealed class OrganizacionContrato
 {
     private const string Rh = "gerente.rh";
     private const string SinPermiso = "coord.soporte";
-    private const string IdInexistente = "00000000-0000-0000-0000-000000000000";
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
@@ -237,15 +237,5 @@ public sealed class OrganizacionContrato
                 Enumerable.Repeat(409, 7).Prepend(201), respuestas.Select(r => (int)r.StatusCode).Order());
             return (await Task.FromResult(respuestas.Single(r => (int)r.StatusCode == 201)).Espera(201)).Id();
         }
-    }
-
-    private static string Unico() => $"Contrato {Guid.NewGuid():N}";
-
-    private static string Json(object datos) => JsonSerializer.Serialize(datos);
-
-    private static void EsReciente(JsonElement fecha)
-    {
-        Assert.EndsWith("Z", fecha.GetString());
-        Assert.InRange(fecha.GetDateTimeOffset(), DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5));
     }
 }
