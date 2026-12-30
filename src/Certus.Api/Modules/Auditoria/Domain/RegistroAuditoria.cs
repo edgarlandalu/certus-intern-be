@@ -3,6 +3,8 @@ namespace Certus.Api.Modules.Auditoria.Domain;
 /// <summary>Las mismas claves que guarda Python; cada módulo agrega las suyas al migrarse.</summary>
 public static class Accion
 {
+    public const string CuentaEditar = "cuenta.editar";
+    public const string CuentaBorrar = "cuenta.borrar";
     public const string EmpleadoCrear = "empleado.crear";
     public const string EmpleadoEditar = "empleado.editar";
     public const string EmpleadoBorrar = "empleado.borrar";

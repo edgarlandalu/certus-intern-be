@@ -134,6 +134,22 @@ public sealed class Entrada
         return LargoMaximo(["body", campo], texto, maximo);
     }
 
+    public string? Correo(string campo)
+    {
+        if (!TieneValor(campo, obligatorio: false, out var valor))
+        {
+            return null;
+        }
+
+        if (LeerTexto(valor) is not { } texto)
+        {
+            return Error<string>("string_type", ["body", campo], "Input should be a valid string");
+        }
+
+        return Shared.Correo.Normalizar(texto)
+            ?? Error<string>("value_error", ["body", campo], "value is not a valid email address");
+    }
+
     public int? Entero(string campo, int minimo, int maximo, bool obligatorio = false)
     {
         if (!TieneValor(campo, obligatorio, out var valor))

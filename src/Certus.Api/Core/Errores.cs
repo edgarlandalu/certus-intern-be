@@ -4,6 +4,7 @@ using Certus.Api.Modules.Empleados.Domain;
 using Certus.Api.Modules.Organizacion.Domain;
 using Certus.Api.Modules.Perfiles.Domain;
 using Certus.Api.Modules.Roles.Domain;
+using Certus.Api.Modules.Usuarios.Domain;
 using Certus.Api.Shared;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -50,7 +51,8 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or JefaturaNoEncontradaException
             or EmpleadoJefeNoEncontradoException
             or PerfilNoEncontradoException
-            or EmpleadoNoEncontradoException => 404,
+            or EmpleadoNoEncontradoException
+            or UsuarioNoEncontradoException => 404,
         NombreRegistradoException
             or JefaturaRepetidaException
             or CatalogoEnUsoException
@@ -58,6 +60,7 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or PerfilEnUsoException
             or CodigoRepetidoException
             or EmpleadoConHistorialException
+            or CorreoRegistradoException
             or UltimoRhException => 409,
         EntradaInvalidaException
             or FechaCalendarioInvalidaException

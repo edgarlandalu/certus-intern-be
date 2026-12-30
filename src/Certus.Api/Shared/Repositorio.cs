@@ -10,8 +10,6 @@ namespace Certus.Api.Shared;
 public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where T : class, IRegistro
 {
     private const int LlaveForanea = 547;
-    private const int IndiceUnico = 2601;
-    private const int RestriccionUnica = 2627;
 
     protected DbSet<T> Tabla => db.Set<T>();
 
@@ -75,16 +73,23 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
             await db.SaveChangesAsync(cancelacion);
         }
         catch (DbUpdateException error) when (
-            error.InnerException is SqlException causa && Rechazo(causa.Number) is { } rechazo)
+            error.InnerException is SqlException causa && Rechazo(causa) is { } rechazo)
         {
             throw rechazo;
         }
     }
 
-    private Exception? Rechazo(int numero) => numero switch
-    {
-        IndiceUnico or RestriccionUnica => Duplicado(),
-        LlaveForanea => ReferenciaInexistente(),
-        _ => null,
-    };
+    private Exception? Rechazo(SqlException error) =>
+        error.EsDuplicado() ? Duplicado()
+        : error.Number == LlaveForanea ? ReferenciaInexistente()
+        : null;
+}
+
+public static class ErroresDeSql
+{
+    private const int IndiceUnico = 2601;
+    private const int RestriccionUnica = 2627;
+
+    /// <summary>La tabla ya tiene un registro con ese valor único.</summary>
+    public static bool EsDuplicado(this SqlException error) => error.Number is IndiceUnico or RestriccionUnica;
 }

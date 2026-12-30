@@ -23,6 +23,9 @@ public static class Permiso
     public const string EmpleadosBorrar = "empleados.borrar";
     public const string JefesCrear = "jefes.crear";
     public const string JefesDarDeBaja = "jefes.dar_de_baja";
+    public const string UsuariosVer = "usuarios.ver";
+    public const string UsuariosEditar = "usuarios.editar";
+    public const string UsuariosBorrar = "usuarios.borrar";
 }
 
 /// <param name="PermisosEditados">Los que guardó RH, o null si nunca se editó el rol.</param>

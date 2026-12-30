@@ -7,6 +7,7 @@ namespace Certus.Api.Modules.Usuarios.Infrastructure;
 public sealed class UsuarioModel
 {
     public Guid Id { get; init; }
+    public required string Email { get; init; }
     public string? Estatus { get; init; }
     public Guid? IdEmpleado { get; init; }
 
@@ -20,6 +21,7 @@ public sealed class UsuarioConfiguration : IEntityTypeConfiguration<UsuarioModel
     {
         tabla.ToTable("usuarios");
         tabla.Property(u => u.Id).HasColumnName("id");
+        tabla.Property(u => u.Email).HasColumnName("email").HasMaxLength(254).IsUnicode(false);
         tabla.Property(u => u.Estatus).HasColumnName("estatus").HasMaxLength(1).IsUnicode(false);
         tabla.Property(u => u.IdEmpleado).HasColumnName("id_empleado");
         tabla.Property(u => u.PasswordHash).HasColumnName("password").HasMaxLength(255).IsUnicode(false);
