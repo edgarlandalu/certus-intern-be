@@ -441,7 +441,6 @@ public sealed class EmpleadosContrato
             "POST", "auth/login", Json(new { email = $"{cuenta}@prueba.certus.mx", password = "Prueba1234" })).Espera(401);
     }
 
-    /// <summary>Con dos backends, cada persona usa uno distinto: el bloqueo debe servir entre ellos.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task Dos_personas_de_RH_no_se_inactivan_a_la_vez(string url)
@@ -449,7 +448,7 @@ public sealed class EmpleadosContrato
         for (var ronda = 0; ronda < 5; ronda++)
         {
             using var una = Backend.ConToken(url, await Backend.IniciarSesion(url, Rh));
-            using var otra = Backend.ConToken(Backend.Otro(url), await Backend.IniciarSesion(url, OtraRh));
+            using var otra = Backend.ConToken(url, await Backend.IniciarSesion(url, OtraRh));
             var (idUna, idOtra) = (await Backend.IdEmpleado(una), await Backend.IdEmpleado(otra));
 
             var respuestas = await Task.WhenAll(
@@ -470,11 +469,10 @@ public sealed class EmpleadosContrato
     public async Task Altas_simultaneas_con_el_mismo_codigo_guardan_una_sola(string url)
     {
         using var rh = await Backend.Como(url, Rh);
-        using var enOtro = await Backend.Como(Backend.Otro(url), Rh);
         var datos = Json(new { codigo = Codigo() });
 
         var respuestas = await Task.WhenAll(
-            Enumerable.Range(0, 8).Select(n => (n % 2 == 0 ? rh : enOtro).Enviar("POST", "empleados/", datos)));
+            Enumerable.Range(0, 8).Select(_ => rh.Enviar("POST", "empleados/", datos)));
 
         Assert.Equal(Enumerable.Repeat(409, 7).Prepend(201), respuestas.Select(r => (int)r.StatusCode).Order());
         var creado = await Task.FromResult(respuestas.Single(r => (int)r.StatusCode == 201)).Espera(201);

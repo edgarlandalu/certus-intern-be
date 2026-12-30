@@ -122,7 +122,11 @@ public sealed class SolicitudConfiguration : IEntityTypeConfiguration<Solicitud>
         tabla.Property(s => s.Comentario).HasColumnName("comentario").HasMaxLength(255).IsUnicode(false);
         tabla.Property(s => s.IdMotivo).HasColumnName("id_motivo");
         tabla.Ignore(s => s.PasoActual);
-        tabla.HasMany(s => s.Aprobaciones).WithOne().HasForeignKey(IdSolicitud);
+        tabla.HasMany(s => s.Aprobaciones).WithOne().HasForeignKey(IdSolicitud).OnDelete(DeleteBehavior.NoAction);
+        tabla.Referencia(typeof(Empleado), nameof(Solicitud.IdEmpleado));
+        tabla.Referencia(typeof(MotivoPermiso), nameof(Solicitud.IdMotivo));
+        tabla.HasIndex(s => s.IdEmpleado).HasDatabaseName("ix_solicitudes_vacaciones_id_empleado");
+        tabla.HasIndex(s => s.Estatus).HasDatabaseName("ix_solicitudes_vacaciones_estatus");
     }
 
     public void Configure(EntityTypeBuilder<Aprobacion> tabla)
@@ -136,5 +140,7 @@ public sealed class SolicitudConfiguration : IEntityTypeConfiguration<Solicitud>
         tabla.Property(p => p.IdAprobador).HasColumnName("id_aprobador");
         tabla.Property(p => p.Motivo).HasColumnName("motivo").HasMaxLength(255).IsUnicode(false);
         tabla.Property(p => p.ResueltaEn).HasColumnName("resuelta_en");
+        tabla.Referencia(typeof(Empleado), nameof(Aprobacion.IdAprobador));
+        tabla.HasIndex(IdSolicitud, nameof(Aprobacion.Orden)).IsUnique().HasDatabaseName("uq_aprobaciones_vacaciones_orden");
     }
 }

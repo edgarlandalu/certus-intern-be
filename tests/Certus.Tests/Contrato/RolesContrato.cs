@@ -221,13 +221,12 @@ public sealed class RolesContrato
         }
     }
 
-    /// <summary>Con dos backends, cada persona usa uno distinto: el bloqueo debe servir entre ellos.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task Siempre_queda_una_persona_de_RH(string url)
     {
         var una = await Backend.Como(url, Rh);
-        var otra = await Backend.Como(Backend.Otro(url), OtraRh);
+        var otra = await Backend.Como(url, OtraRh);
         var (rolRh, empleado) = (await IdRol(una, "RH"), await IdRol(una, "EMPLEADO"));
         var (rutaUna, rutaOtra) = (
             $"roles/empleados/{await Backend.IdEmpleado(una)}", $"roles/empleados/{await Backend.IdEmpleado(otra)}");
@@ -262,7 +261,6 @@ public sealed class RolesContrato
     public async Task Peticiones_simultaneas_no_duplican_roles_ni_asignaciones(string url)
     {
         using var rh = await Backend.Como(url, Rh);
-        using var enOtro = await Backend.Como(Backend.Otro(url), Rh);
         var datos = Json(new { nombre = Unico(), rol = "EMPLEADO" });
         var altas = await Task.WhenAll(ALaVez(cliente => cliente.Enviar("POST", "roles/", datos)));
         Assert.Equal(Enumerable.Repeat(409, 7).Prepend(201), altas.Select(r => (int)r.StatusCode).Order());
@@ -284,15 +282,14 @@ public sealed class RolesContrato
         await rh.Enviar("DELETE", $"roles/{creado}").Espera(204);
 
         IEnumerable<Task<HttpResponseMessage>> ALaVez(Func<HttpClient, Task<HttpResponseMessage>> enviar) =>
-            Enumerable.Range(0, 8).Select(n => enviar(n % 2 == 0 ? rh : enOtro));
+            Enumerable.Range(0, 8).Select(_ => enviar(rh));
     }
 
-    /// <summary>Python no bloquea el rol: renombrarlo puede devolverle un permiso recién quitado.</summary>
+    /// <summary>Sin bloquear el rol, renombrarlo podría devolverle un permiso recién quitado.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task Los_cambios_simultaneos_de_un_rol_no_se_pisan(string url)
     {
-        Assert.SkipUnless(await Backend.EsCSharp(url), "Python no lo garantiza");
         using var rh = await Backend.Como(url, Rh);
         var empleado = (await rh.Enviar("POST", "empleados/", "{}").Espera(201)).Id();
         var asignacion = $"roles/empleados/{empleado}";

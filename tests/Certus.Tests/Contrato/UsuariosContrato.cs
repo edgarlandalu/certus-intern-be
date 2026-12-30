@@ -150,33 +150,30 @@ public sealed class UsuariosContrato
         }
     }
 
-    /// <summary>Con dos backends, la mitad de las peticiones va a cada uno.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task Dos_cuentas_no_toman_el_mismo_correo_a_la_vez(string url)
     {
         using var rh = await Backend.Como(url, Rh);
-        using var enOtro = await Backend.Como(Backend.Otro(url), Rh);
         var (una, otra) = (await CrearCuenta(rh), await CrearCuenta(rh));
 
         for (var ronda = 0; ronda < 5; ronda++)
         {
             var correo = $"{Unica()}@certus.mx";
-            var respuestas = await Task.WhenAll(Cambiar(rh, una.Id, correo), Cambiar(enOtro, otra.Id, correo));
+            var respuestas = await Task.WhenAll(Cambiar(rh, una.Id, correo), Cambiar(rh, otra.Id, correo));
             Assert.Equal([200, 409], respuestas.Select(r => (int)r.StatusCode).Order());
         }
 
         await Borrar(rh, una, otra);
     }
 
-    /// <summary>Con dos backends, cada persona usa uno distinto: el bloqueo debe servir entre ellos.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task No_se_borra_la_cuenta_de_la_ultima_persona_de_RH(string url)
     {
         using var rh = await Backend.Como(url, Rh);
-        using var rhEnOtro = await Backend.Como(Backend.Otro(url), OtraRh);
-        var habituales = new[] { await Backend.IdEmpleado(rh), await Backend.IdEmpleado(rhEnOtro) };
+        using var otraRh = await Backend.Como(url, OtraRh);
+        var habituales = new[] { await Backend.IdEmpleado(rh), await Backend.IdEmpleado(otraRh) };
         var rolRh = (await rh.Enviar("GET", "roles/").Espera(200))
             .EnumerateArray().Single(r => r.GetProperty("nombre").GetString() == "RH").Id();
         var cuentas = new[] { await CrearCuenta(rh), await CrearCuenta(rh) };
@@ -192,7 +189,7 @@ public sealed class UsuariosContrato
             for (var ronda = 0; ronda < 5; ronda++)
             {
                 var una = await Entrar(url, cuentas[0]);
-                var otra = await Entrar(Backend.Otro(url), cuentas[1]);
+                var otra = await Entrar(url, cuentas[1]);
                 var respuestas = await Task.WhenAll(
                     una.Enviar("DELETE", $"usuarios/{cuentas[1].Id}"),
                     otra.Enviar("DELETE", $"usuarios/{cuentas[0].Id}"));

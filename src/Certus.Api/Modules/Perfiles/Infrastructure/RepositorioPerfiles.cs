@@ -1,3 +1,4 @@
+using Certus.Api.Modules.Organizacion.Domain;
 using Certus.Api.Modules.Perfiles.Domain;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -27,5 +28,9 @@ public sealed class PerfilConfiguration : IEntityTypeConfiguration<Perfil>
         tabla.Property(p => p.Estatus).HasColumnName("estatus").HasMaxLength(1).IsUnicode(false);
         tabla.Property(p => p.Fecha).HasColumnName("fecha");
         tabla.Property(p => p.Actualizacion).HasColumnName("actualizacion");
+        tabla.Referencia(typeof(Departamento), nameof(Perfil.IdDepartamento));
+        tabla.Referencia(typeof(Puesto), nameof(Perfil.IdPuesto));
+        tabla.Referencia(typeof(Oficina), nameof(Perfil.IdOficina));
+        tabla.HasIndex(p => p.Nombre).IsUnique().HasDatabaseName("uq_perfiles_nombre");
     }
 }

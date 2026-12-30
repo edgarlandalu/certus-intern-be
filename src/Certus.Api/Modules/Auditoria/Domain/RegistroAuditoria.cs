@@ -1,6 +1,6 @@
 namespace Certus.Api.Modules.Auditoria.Domain;
 
-/// <summary>Las mismas claves que guarda Python; cada módulo agrega las suyas al migrarse.</summary>
+/// <summary>No cambies una clave existente: ya está guardada en registros anteriores.</summary>
 public static class Accion
 {
     public const string AccesoEntrar = "acceso.entrar";

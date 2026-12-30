@@ -57,5 +57,6 @@ public sealed class FechaCalendarioConfiguration : IEntityTypeConfiguration<Fech
         tabla.Property(f => f.Fecha).HasColumnName("fecha");
         tabla.Property(f => f.Tipo).HasColumnName("tipo").HasConversion<string>().HasMaxLength(20).IsUnicode(false);
         tabla.Property(f => f.Descripcion).HasColumnName("descripcion").IsUnicode(false);
+        tabla.HasIndex(f => f.Fecha).HasDatabaseName("ix_fechas_calendario_fecha");
     }
 }

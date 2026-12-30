@@ -16,7 +16,7 @@ public sealed record UsuarioActualResponse(Guid IdUsuario);
 
 public static class AuthEntrada
 {
-    private const int MinimoContrasena = 8;
+    public const int MinimoContrasena = 8;
 
     public static async Task<LoginRequest> LeerLogin(HttpRequest peticion, CancellationToken cancelacion)
     {

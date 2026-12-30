@@ -21,6 +21,28 @@ public static class Errores
     public static void UseErroresEnJson(this WebApplication app) =>
         app.UseExceptionHandler(manejador => manejador.Run(contexto =>
             contexto.Response.WriteAsJsonAsync(new RespuestaError("Error interno del servidor"))));
+
+    /// <summary>
+    /// 404 y 405 en JSON. Va antes de la autorización, que respondería 401 a una ruta que no existe.
+    /// </summary>
+    public static void UseRutasInexistentes(this WebApplication app) =>
+        app.Use(async (contexto, siguiente) =>
+        {
+            switch (contexto.GetEndpoint())
+            {
+                case RouteEndpoint:
+                    await siguiente(contexto);
+                    break;
+                case { RequestDelegate: { } metodoNoPermitido }: // El que crea ASP.NET Core; agrega la cabecera Allow.
+                    await metodoNoPermitido(contexto);
+                    await contexto.Response.WriteAsJsonAsync(new RespuestaError("Method Not Allowed"));
+                    break;
+                default:
+                    contexto.Response.StatusCode = StatusCodes.Status404NotFound;
+                    await contexto.Response.WriteAsJsonAsync(new RespuestaError("Not Found"));
+                    break;
+            }
+        });
 }
 
 /// <summary>Traduce las excepciones previstas. Toda excepción de dominio nueva se registra aquí; si no, responde 500.</summary>

@@ -21,7 +21,7 @@ public sealed class RolesDeEmpleados(CertusDbContext db) : IRolesDeEmpleados
 
     public async Task<bool> Asignar(Guid idEmpleado, Guid idRol, CancellationToken cancelacion)
     {
-        // Como Python: sin esto, dos primeras asignaciones a la vez insertarían las dos.
+        // Sin esto, dos primeras asignaciones a la vez insertarían las dos.
         var existe = await db.Bloquear<Empleado>(
             e => e.Id == idEmpleado, fila => fila.SetProperty(e => e.Estatus, e => e.Estatus), cancelacion);
         if (!existe)

@@ -1,3 +1,4 @@
+using Certus.Api.Modules.Empleados.Domain;
 using Certus.Api.Modules.Vacaciones.Domain;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -30,5 +31,9 @@ public sealed class MovimientoConfiguration : IEntityTypeConfiguration<Movimient
         tabla.Property(m => m.Tipo).HasColumnName("tipo").HasConversion<string>().HasMaxLength(20).IsUnicode(false);
         tabla.Property(m => m.Motivo).HasColumnName("motivo").HasMaxLength(255).IsUnicode(false);
         tabla.Property(m => m.Fecha).HasColumnName("fecha");
+        tabla.Referencia(typeof(Empleado), nameof(Movimiento.IdEmpleado));
+        tabla.Referencia(typeof(Solicitud), nameof(Movimiento.IdSolicitud));
+        tabla.HasIndex(m => m.IdEmpleado).HasDatabaseName("ix_movimientos_vacaciones_id_empleado");
+        tabla.HasIndex(m => m.IdSolicitud).HasDatabaseName("ix_movimientos_vacaciones_id_solicitud");
     }
 }

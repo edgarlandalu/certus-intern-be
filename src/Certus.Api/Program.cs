@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Certus.Api.Comandos;
 using Certus.Api.Core;
 using Certus.Api.Modules.Auditoria.Presentation;
 using Certus.Api.Modules.Auth.Presentation;
@@ -37,10 +38,15 @@ builder.Services.AddUsuarios();
 builder.Services.AddRoles();
 builder.Services.AddAuth();
 builder.Services.AddVacaciones();
-builder.Services.AddHttpForwarder();
 builder.Services.AddDocumentacion();
+builder.Services.AddComandos();
 
 var app = builder.Build();
+
+if (await app.EjecutarComando(args) is { } codigoDeSalida)
+{
+    return codigoDeSalida;
+}
 
 app.UseProxiesConfiables(configuracion.ProxiesConfiables);
 app.UseRegistroDePeticiones();
@@ -50,54 +56,22 @@ if (app.Environment.IsDevelopment())
     app.UseDocumentacion();
 }
 
-// Después de Swagger UI: si no, el reenvío a FastAPI capturaría sus archivos.
+// Después de Swagger UI: si no, sus archivos responderían 404.
 app.UseRouting();
 app.UseCors();
+app.UseRutasInexistentes();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapSalud();
 
-// Un módulo inactivo no registra sus rutas, así que las atiende FastAPI.
-if (configuracion.ModulosActivos.Contains(Configuracion.Calendario))
-{
-    app.MapCalendario();
-}
-
-if (configuracion.ModulosActivos.Contains(Configuracion.Organizacion))
-{
-    app.MapOrganizacion();
-}
-
-if (configuracion.ModulosActivos.Contains(Configuracion.Perfiles))
-{
-    app.MapPerfiles();
-}
-
-if (configuracion.ModulosActivos.Contains(Configuracion.Empleados))
-{
-    app.MapEmpleados();
-}
-
-if (configuracion.ModulosActivos.Contains(Configuracion.Usuarios))
-{
-    app.MapUsuarios();
-}
-
-if (configuracion.ModulosActivos.Contains(Configuracion.Roles))
-{
-    app.MapRoles();
-}
-
-if (configuracion.ModulosActivos.Contains(Configuracion.Auth))
-{
-    app.MapAuth();
-}
-
-if (configuracion.ModulosActivos.Contains(Configuracion.Vacaciones))
-{
-    app.MapVacaciones();
-}
-
-app.MapReenvioAFastApi(configuracion.UrlFastApi);
+app.MapCalendario();
+app.MapOrganizacion();
+app.MapPerfiles();
+app.MapEmpleados();
+app.MapUsuarios();
+app.MapRoles();
+app.MapAuth();
+app.MapVacaciones();
 
 app.Run();
+return 0;

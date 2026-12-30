@@ -81,7 +81,8 @@ public sealed class MotivoConfiguration : IEntityTypeConfiguration<MotivoPermiso
         tabla.Property(m => m.Nombre).HasColumnName("nombre").HasMaxLength(100).IsUnicode(false);
         tabla.Property(m => m.ConGoce).HasColumnName("con_goce");
         tabla.Property(m => m.Activo).HasColumnName("activo");
-        tabla.HasMany(m => m.Topes).WithOne().HasForeignKey(IdMotivo);
+        tabla.HasMany(m => m.Topes).WithOne().HasForeignKey(IdMotivo).OnDelete(DeleteBehavior.NoAction);
+        tabla.HasIndex(m => m.Nombre).IsUnique().HasDatabaseName("uq_motivos_permiso_nombre");
     }
 
     public void Configure(EntityTypeBuilder<TopePermiso> tabla)
@@ -94,5 +95,6 @@ public sealed class MotivoConfiguration : IEntityTypeConfiguration<MotivoPermiso
         tabla.Property(t => t.Periodo).HasColumnName("periodo").HasConversion<string>().HasMaxLength(20).IsUnicode(false);
         tabla.Property(t => t.DiasPorPeriodo).HasColumnName("dias_por_periodo");
         tabla.Property(t => t.DiasPorSolicitud).HasColumnName("dias_por_solicitud");
+        tabla.HasIndex(IdMotivo, nameof(TopePermiso.Anio)).IsUnique().HasDatabaseName("uq_topes_permiso_anio");
     }
 }

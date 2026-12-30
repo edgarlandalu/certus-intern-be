@@ -16,6 +16,8 @@ public sealed class EntradaInvalidaException(IReadOnlyList<ErrorDeEntrada> error
 /// </summary>
 public sealed class Entrada
 {
+    public const int MaximoContrasena = 128;
+
     private const string FormatoFecha = "yyyy-MM-dd";
 
     private static readonly string[] FormatosFechaHora =
@@ -135,7 +137,6 @@ public sealed class Entrada
     /// <summary>Se lee tal cual, con sus espacios, y cuenta caracteres completos: un emoji es uno, como en Python.</summary>
     public string? Contrasena(string campo, int minimo)
     {
-        const int Maximo = 128;
         if (!TieneValor(campo, obligatorio: true, out var valor))
         {
             return null;
@@ -148,7 +149,7 @@ public sealed class Entrada
 
         var largo = texto.EnumerateRunes().Count();
         return largo < minimo ? MuyCorto(campo, minimo)
-            : largo > Maximo ? MuyLargo(["body", campo], Maximo)
+            : largo > MaximoContrasena ? MuyLargo(["body", campo], MaximoContrasena)
             : texto;
     }
 

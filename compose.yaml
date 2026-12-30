@@ -1,5 +1,5 @@
 # Solo para desarrollo: usa la cuenta `sa` y SQL Server Developer.
-# El nombre evita chocar con el Compose de certus-intern-backend, que se llama `certus`.
+# El nombre evita chocar con el Compose del backend anterior, en Python, que se llama `certus`.
 name: certus-cs
 
 services:
@@ -19,35 +19,16 @@ services:
       retries: 30
       start_period: 20s
 
-  # SQL Server no crea la base por sí solo.
-  crear-base:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+  # Crea la base y actualiza su esquema. En producción es un paso aparte, con su propia cuenta.
+  migrar:
+    build: .
+    command: migrar
     environment:
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
-    entrypoint: ["/bin/bash", "-c"]
-    command:
-      - /opt/mssql-tools18/bin/sqlcmd -C -b -S db -U sa -P "$$MSSQL_SA_PASSWORD" -Q "IF DB_ID('certus') IS NULL CREATE DATABASE certus"
+      ConnectionStrings__Certus: Server=db;Database=certus;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;Connect Timeout=5
+      CORS_ORIGINS: http://localhost
     depends_on:
       db:
         condition: service_healthy
-
-  fastapi:
-    build: ../certus-intern-backend
-    # Es el comando de su imagen, sin registro de accesos: guardaría los nombres que se buscan en la URL.
-    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"
-    environment:
-      DATABASE_URL: mssql+pymssql://sa:${MSSQL_SA_PASSWORD}@db:1433/certus
-      # Acepta la IP que envía la API de C#. Es seguro porque este servicio no publica su puerto.
-      FORWARDED_ALLOW_IPS: "*"
-    depends_on:
-      crear-base:
-        condition: service_completed_successfully
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-      start_period: 40s
 
   api:
     build: .
@@ -55,14 +36,11 @@ services:
       ASPNETCORE_ENVIRONMENT: Development  # publica Swagger UI en /docs
       ConnectionStrings__Certus: Server=db;Database=certus;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;Connect Timeout=5
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
-      FASTAPI_URL: http://fastapi:8000
-      # Módulos que atiende C#, separados por comas; los demás los atiende FastAPI.
-      MODULOS_ACTIVOS: ${MODULOS_ACTIVOS-calendario,organizacion,perfiles,empleados,usuarios,roles,auth,vacaciones}
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     depends_on:
-      fastapi:
-        condition: service_healthy
+      migrar:
+        condition: service_completed_successfully
 
   # SDK de .NET para no instalarlo: docker compose run --rm sdk dotnet test
   sdk:
@@ -73,7 +51,7 @@ services:
       - .:/repo
       - nuget:/root/.nuget/packages
 
-  # Pruebas de contrato contra ambos backends: docker compose run --rm contrato
+  # Todas las pruebas, también las que necesitan la API y SQL Server: docker compose run --rm contrato
   # Usan la base certus_contrato, con datos ficticios, para no tocar la de desarrollo.
   contrato:
     image: mcr.microsoft.com/dotnet/sdk:10.0
@@ -81,7 +59,9 @@ services:
     working_dir: /repo
     command: dotnet test
     environment:
-      CONTRATO_URLS: http://contrato-fastapi:8000,http://contrato-api:8080
+      CONTRATO_URLS: http://contrato-api:8080
+      # Para las pruebas que crean y borran su propia base.
+      PRUEBAS_SQL: Server=db;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true
     volumes:
       - .:/repo
       - nuget:/root/.nuget/packages
@@ -90,47 +70,26 @@ services:
         condition: service_started
 
   contrato-base:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    build: .
     profiles: [contrato]
-    environment:
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
-    entrypoint: ["/bin/bash", "-c"]
-    command:
-      - /opt/mssql-tools18/bin/sqlcmd -C -b -S db -U sa -P "$$MSSQL_SA_PASSWORD" -Q "IF DB_ID('certus_contrato') IS NULL CREATE DATABASE certus_contrato"
+    # sembrar-prueba falla si ya se ejecutó; en ese caso las cuentas ya existen.
+    entrypoint: ["sh", "-c"]
+    command: ["dotnet Certus.Api.dll migrar && (dotnet Certus.Api.dll sembrar-prueba || true)"]
+    environment: &entorno-contrato
+      ConnectionStrings__Certus: Server=db;Database=certus_contrato;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;Connect Timeout=5
+      CORS_ORIGINS: http://localhost:5173
+      PERMITIR_DATOS_PRUEBA: "1"
     depends_on:
       db:
         condition: service_healthy
 
-  contrato-fastapi:
-    build: ../certus-intern-backend
-    profiles: [contrato]
-    # El script de datos falla si ya se ejecutó; en ese caso las cuentas ya existen.
-    command: sh -c "alembic upgrade head && (python -m scripts.seed_vacaciones || true) && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
-    environment:
-      DATABASE_URL: mssql+pymssql://sa:${MSSQL_SA_PASSWORD}@db:1433/certus_contrato
-      PERMITIR_DATOS_PRUEBA: "1"
-      FORWARDED_ALLOW_IPS: "*"
-    depends_on:
-      contrato-base:
-        condition: service_completed_successfully
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
-      interval: 3s
-      timeout: 5s
-      retries: 30
-      start_period: 60s
-
   contrato-api:
     build: .
     profiles: [contrato]
-    environment:
-      ConnectionStrings__Certus: Server=db;Database=certus_contrato;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;Connect Timeout=5
-      CORS_ORIGINS: http://localhost:5173
-      FASTAPI_URL: http://contrato-fastapi:8000
-      MODULOS_ACTIVOS: calendario,organizacion,perfiles,empleados,usuarios,roles,auth,vacaciones
+    environment: *entorno-contrato
     depends_on:
-      contrato-fastapi:
-        condition: service_healthy
+      contrato-base:
+        condition: service_completed_successfully
 
 volumes:
   sqlserver:

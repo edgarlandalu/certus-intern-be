@@ -6,23 +6,8 @@ namespace Certus.Api.Core;
 public sealed record Configuracion(
     string CadenaConexion,
     string[] OrigenesCors,
-    string UrlFastApi,
-    string[] ModulosActivos,
     IPNetwork[] ProxiesConfiables)
 {
-    public const string Calendario = "calendario";
-
-    public const string Organizacion = "organizacion";
-    public const string Perfiles = "perfiles";
-    public const string Empleados = "empleados";
-    public const string Usuarios = "usuarios";
-    public const string Roles = "roles";
-    public const string Auth = "auth";
-    public const string Vacaciones = "vacaciones";
-
-    private static readonly string[] Modulos =
-        [Calendario, Organizacion, Perfiles, Empleados, Usuarios, Roles, Auth, Vacaciones];
-
     /// <summary>Si falta una variable obligatoria o es insegura, la API no arranca.</summary>
     public static Configuracion Leer(IConfiguration valores)
     {
@@ -32,18 +17,9 @@ public sealed record Configuracion(
             throw new InvalidOperationException("CORS_ORIGINS necesita al menos un origen y no admite *");
         }
 
-        // Vacía es válida: FastAPI atiende todos los módulos.
-        var activos = Lista(valores["MODULOS_ACTIVOS"] ?? "");
-        if (activos.Except(Modulos).FirstOrDefault() is { } desconocido)
-        {
-            throw new InvalidOperationException($"MODULOS_ACTIVOS tiene un módulo desconocido: {desconocido}");
-        }
-
         return new Configuracion(
             Obligatoria(valores, "ConnectionStrings:Certus"),
             origenes,
-            Obligatoria(valores, "FASTAPI_URL"),
-            activos,
             [.. Lista(valores["PROXIES_CONFIABLES"] ?? "").Select(Red)]);
     }
 

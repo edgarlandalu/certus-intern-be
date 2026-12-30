@@ -71,5 +71,6 @@ public sealed class IntentosConfiguration : IEntityTypeConfiguration<IntentosMod
         tabla.Property(fila => fila.Email).HasColumnName("email").HasMaxLength(254).IsUnicode(false);
         tabla.Property(fila => fila.Intentos).HasColumnName("intentos");
         tabla.Property(fila => fila.Vencimiento).HasColumnName("vencimiento");
+        tabla.HasIndex(fila => fila.Vencimiento).HasDatabaseName("ix_intentos_login_vencimiento");
     }
 }

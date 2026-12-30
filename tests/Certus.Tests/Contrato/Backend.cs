@@ -5,7 +5,7 @@ using Xunit;
 namespace Certus.Tests.Contrato;
 
 /// <summary>
-/// Backends contra los que corren las pruebas de contrato. Escriben datos: CONTRATO_URLS solo debe apuntar a una base
+/// API contra la que corren las pruebas de contrato. Escriben datos: CONTRATO_URLS solo debe apuntar a una con base
 /// desechable. Sin ella se omiten; `docker compose run --rm contrato` prepara todo.
 /// </summary>
 public static class Backend
@@ -20,21 +20,11 @@ public static class Backend
 
     public static TheoryData<string> Todos => new(Urls);
 
-    /// <summary>El otro backend, para peticiones simultáneas entre ambos; si solo hay uno, el mismo.</summary>
-    public static string Otro(string url) => Urls.FirstOrDefault(otra => otra != url, url);
-
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
-
-    /// <summary>Para lo que C# garantiza y Python no.</summary>
-    public static async Task<bool> EsCSharp(string url)
-    {
-        using var cliente = Anonimo(url);
-        return (await cliente.Enviar("GET", "health")).Headers.Server.ToString() == "Kestrel";
-    }
 
     public static HttpClient Anonimo(string url) => new() { BaseAddress = new Uri($"{url}/api/v1/") };
 
-    /// <param name="cuenta">Una de las que crea scripts/seed_vacaciones.py, sin el dominio.</param>
+    /// <param name="cuenta">Una de las que crea el comando sembrar-prueba, sin el dominio.</param>
     public static async Task<HttpClient> Como(string url, string cuenta)
     {
         if (!Tokens.TryGetValue((url, cuenta), out var token))

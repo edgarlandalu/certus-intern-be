@@ -19,7 +19,7 @@ public sealed class AutenticacionPorSesion(
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        // Las rutas públicas y las que se reenvían a FastAPI no consultan la sesión en C#.
+        // Las rutas públicas no consultan la sesión.
         if (Context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null || Request.Token() is not { } token)
         {
             return AuthenticateResult.NoResult();

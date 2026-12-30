@@ -482,24 +482,21 @@ public sealed class VacacionesContrato
         await Cuentas.Borrar(rh, cuenta);
     }
 
-    /// <summary>Con dos backends, las peticiones simultáneas se reparten entre ambos.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task Peticiones_simultaneas_no_gastan_dos_veces_el_saldo(string url)
     {
         using var rh = await Backend.Como(url, Rh);
-        using var rhEnOtro = await Backend.Como(Backend.Otro(url), Rh);
-        using var otraRh = await Backend.Como(Backend.Otro(url), OtraRh);
+        using var otraRh = await Backend.Como(url, OtraRh);
         var (_, coordinador, ana, beto, _, _) = await CrearEquipo(url);
-        using var anaEnOtro = EnOtro(url, ana);
 
         // La misma solicitud varias veces.
-        var iguales = await ALaVez(6, n => Pedir(new Persona(n % 2 == 0 ? ana.Cliente : anaEnOtro, ana.Id), Lunes(0), Lunes(0)));
+        var iguales = await ALaVez(6, n => Pedir(ana, Lunes(0), Lunes(0)));
         Assert.Equal([201, 409, 409, 409, 409, 409], iguales);
         Igual(Saldo(12, 14, apartados: 1), await SaldoDe(ana));
 
         // Ajustes que agotan un año.
-        var ajustes = await ALaVez(4, n => Ajustar(n % 2 == 0 ? rh : rhEnOtro, ana.Id, 1, -12));
+        var ajustes = await ALaVez(4, n => Ajustar(rh, ana.Id, 1, -12));
         Assert.Equal([201, 422, 422, 422], ajustes);
         Igual(Saldo(0, 14, apartados: 1), await SaldoDe(ana));
 
@@ -528,7 +525,7 @@ public sealed class VacacionesContrato
         // El primer tope de un año.
         var motivo = await CrearMotivo(rh, Unico(), conGoce: true);
         var topes = await ALaVez(
-            6, n => Tope(n % 2 == 0 ? rh : rhEnOtro, motivo, Anio, new { periodo = "ANUAL", dias_por_periodo = n + 1 }));
+            6, n => Tope(rh, motivo, Anio, new { periodo = "ANUAL", dias_por_periodo = n + 1 }));
         Assert.All(topes, codigo => Assert.Equal(200, codigo));
         Assert.Single((await ListaDeMotivos(rh)).Single(m => m.Id() == motivo).GetProperty("topes").EnumerateArray());
     }
@@ -537,7 +534,6 @@ public sealed class VacacionesContrato
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task Cancelar_mientras_se_ajusta_o_se_solicita_no_falla(string url)
     {
-        Assert.SkipUnless(await Backend.EsCSharp(url), "Python no lo garantiza");
         using var rh = await Backend.Como(url, Rh);
         var (_, coordinador, ana, _, _, _) = await CrearEquipo(url);
         for (var ronda = 0; ronda < 5; ronda++)
@@ -602,9 +598,6 @@ public sealed class VacacionesContrato
                 id_departamento, id_puesto = puesto, id_empleado = jefe.Id, id_departamento_responde = responde,
             })).Espera(201)).Id();
     }
-
-    private static HttpClient EnOtro(string url, Persona persona) =>
-        Backend.ConToken(Backend.Otro(url), persona.Cliente.DefaultRequestHeaders.Authorization!.Parameter!);
 
     private static async Task<DateOnly> DiaLaborableDelPeriodo(HttpClient cliente, DateOnly hoy)
     {

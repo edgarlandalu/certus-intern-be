@@ -2,9 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Certus.Api.Core;
 using Certus.Api.Shared;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -13,27 +11,16 @@ using Xunit;
 
 namespace Certus.Tests;
 
-public sealed class BaseDeLaApiTests : IAsyncLifetime
+public sealed class BaseDeLaApiTests : IAsyncDisposable
 {
     private const string Frontend = "http://frontend.test";
 
-    private readonly WebApplication _fastApi = CrearFastApiFalso();
-    private WebApplicationFactory<Program> _api = null!;
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fastApi.StartAsync();
-        _api = new WebApplicationFactory<Program>().WithWebHostBuilder(host => host
+    private readonly WebApplicationFactory<Program> _api = new WebApplicationFactory<Program>()
+        .WithWebHostBuilder(host => host
             .UseSetting("ConnectionStrings:Certus", "Server=127.0.0.1,1;Connect Timeout=1;Encrypt=false")
-            .UseSetting("CORS_ORIGINS", Frontend)
-            .UseSetting("FASTAPI_URL", _fastApi.Urls.Single()));
-    }
+            .UseSetting("CORS_ORIGINS", Frontend));
 
-    public async ValueTask DisposeAsync()
-    {
-        await _api.DisposeAsync();
-        await _fastApi.DisposeAsync();
-    }
+    public ValueTask DisposeAsync() => _api.DisposeAsync();
 
     [Theory]
     [InlineData("/api/v1/health")]
@@ -67,18 +54,21 @@ public sealed class BaseDeLaApiTests : IAsyncLifetime
         Assert.Equal("Error interno del servidor", await LeerDetalle(respuesta));
     }
 
-    [Fact]
-    public async Task Lo_que_CSharp_no_tiene_se_reenvia_sin_Origin_ni_IP_falsa()
+    /// <summary>Sin sesión: no responde 401, que cerraría la del frontend.</summary>
+    [Theory]
+    [InlineData("GET", "/api/v1/no-existe", 404, "Not Found")]
+    [InlineData("POST", "/api/v1/auth/login/token", 404, "Not Found")]
+    [InlineData("DELETE", "/api/v1/vacaciones/saldo", 405, "Method Not Allowed")]
+    public async Task Una_ruta_o_un_metodo_inexistente_responde_en_JSON(
+        string metodo, string ruta, int estatus, string detalle)
     {
-        var peticion = new HttpRequestMessage(HttpMethod.Patch, "/api/v1/empleados/1?limit=5");
+        var peticion = new HttpRequestMessage(new HttpMethod(metodo), ruta);
         peticion.Headers.Add("Origin", Frontend);
-        peticion.Headers.Add("X-Forwarded-For", "6.6.6.6");
-        peticion.Headers.Add("Authorization", "Bearer abc");
 
         var respuesta = await _api.CreateClient().SendAsync(peticion, Cancelacion);
-        var recibida = await respuesta.Content.ReadFromJsonAsync<PeticionRecibida>(Cancelacion);
 
-        Assert.Equal(new PeticionRecibida("PATCH", "/api/v1/empleados/1?limit=5", "localhost", "Bearer abc", "", ""), recibida);
+        Assert.Equal(estatus, (int)respuesta.StatusCode);
+        Assert.Equal(detalle, await LeerDetalle(respuesta));
         Assert.Equal([Frontend], respuesta.Headers.GetValues("Access-Control-Allow-Origin"));
         Assert.Equal(["X-Total-Count"], respuesta.Headers.GetValues("Access-Control-Expose-Headers"));
     }
@@ -99,16 +89,13 @@ public sealed class BaseDeLaApiTests : IAsyncLifetime
 
     [Theory]
     [InlineData("ConnectionStrings:Certus", "")]
-    [InlineData("FASTAPI_URL", "")]
     [InlineData("CORS_ORIGINS", "")]
     [InlineData("CORS_ORIGINS", "*")]
-    [InlineData("MODULOS_ACTIVOS", "inexistente")]
     public void Una_configuracion_insegura_impide_arrancar(string nombre, string valor)
     {
         var valores = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Certus"] = "Server=x",
-            ["FASTAPI_URL"] = "http://x",
             ["CORS_ORIGINS"] = Frontend,
             [nombre] = valor,
         }).Build();
@@ -120,22 +107,4 @@ public sealed class BaseDeLaApiTests : IAsyncLifetime
 
     private static async Task<string?> LeerDetalle(HttpResponseMessage respuesta) =>
         (await respuesta.Content.ReadFromJsonAsync<Dictionary<string, string>>(Cancelacion))?["detail"];
-
-    private static WebApplication CrearFastApiFalso()
-    {
-        var builder = WebApplication.CreateSlimBuilder();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        var app = builder.Build();
-        app.Map("/{**ruta}", (HttpRequest peticion) => new PeticionRecibida(
-            peticion.Method,
-            peticion.Path + peticion.QueryString,
-            peticion.Host.Value ?? "",
-            peticion.Headers.Authorization.ToString(),
-            peticion.Headers.Origin.ToString(),
-            peticion.Headers["X-Forwarded-For"].ToString()));
-        return app;
-    }
-
-    private sealed record PeticionRecibida(
-        string Metodo, string Ruta, string Host, string Autorizacion, string Origen, string IpReenviada);
 }

@@ -1,4 +1,6 @@
 using Certus.Api.Modules.Empleados.Domain;
+using Certus.Api.Modules.Organizacion.Domain;
+using Certus.Api.Modules.Perfiles.Domain;
 using Certus.Api.Modules.Usuarios.Infrastructure;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -102,5 +104,13 @@ public sealed class EmpleadoConfiguration : IEntityTypeConfiguration<Empleado>
         tabla.Property(e => e.EnvioBajaSap).HasColumnName("envioBajaSap").HasMaxLength(1).IsUnicode(false);
         tabla.Property(e => e.FechaEnvioBajaSap).HasColumnName("fechaEnvioBajaSap");
         tabla.Property(e => e.RespuestaBajaSap).HasColumnName("respuestaBajaSap").IsUnicode(false);
+        tabla.Referencia(typeof(Departamento), nameof(Empleado.IdDepartamento));
+        tabla.Referencia(typeof(Puesto), nameof(Empleado.IdPuesto));
+        tabla.Referencia(typeof(Oficina), nameof(Empleado.IdOficina));
+        tabla.Referencia(typeof(Perfil), nameof(Empleado.IdPerfil));
+        tabla.HasIndex(e => e.Codigo).IsUnique().HasDatabaseName("uq_empleados_codigo");
+        tabla.HasIndex(e => e.IdDepartamento).HasDatabaseName("ix_empleados_id_departamento");
+        tabla.HasIndex(e => e.IdOficina).HasDatabaseName("ix_empleados_id_oficina");
+        tabla.HasIndex(e => e.IdPuesto).HasDatabaseName("ix_empleados_id_puesto");
     }
 }

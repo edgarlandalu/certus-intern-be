@@ -11,7 +11,7 @@ public sealed class PersonasDeRh(CertusDbContext db) : IPersonasDeRh
 {
     public async Task<IReadOnlyCollection<Guid>> ConAccesoBloqueadas(CancellationToken cancelacion)
     {
-        // Python bloquea las mismas filas. Sin esto, las dos últimas personas de RH podrían quitarse el acceso a la vez.
+        // Sin esto, las dos últimas personas de RH podrían quitarse el acceso a la vez.
         await db.Bloquear<RolCatalogoModel>(
             r => r.RolBase == NombreRol.RH, fila => fila.SetProperty(r => r.Activo, r => r.Activo), cancelacion);
 

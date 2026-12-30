@@ -62,7 +62,7 @@ public sealed class AdministrarRolDeEmpleado(
                     await protegerUltimoRh.Ejecutar(idEmpleado, cancelacion);
                 }
 
-                // Después de las filas de RH, como Python: en otro orden, cada backend esperaría al otro sin terminar.
+                // Después de las filas de RH: en otro orden, dos peticiones podrían esperarse entre sí.
                 var rol = await catalogo.ExigirBloqueado(idRol, cancelacion);
 
                 if (!await rolesDeEmpleados.Asignar(idEmpleado, idRol, cancelacion))

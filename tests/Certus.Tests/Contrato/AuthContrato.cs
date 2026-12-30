@@ -33,15 +33,12 @@ public sealed class AuthContrato
             TimeSpan.FromMinutes(475),
             TimeSpan.FromMinutes(485));
 
-        // La sesión sirve en el otro backend, y salir de uno la cierra en ambos.
         var token = sesion.GetProperty("token").GetString()!;
         Assert.Equal(43, token.Length);
         using var suya = Backend.ConToken(url, token);
-        using var suyaEnOtro = Backend.ConToken(Backend.Otro(url), token);
-        Igual(new { id_usuario = cuenta.Id }, await suyaEnOtro.Enviar("GET", "auth/me").Espera(200));
+        Igual(new { id_usuario = cuenta.Id }, await suya.Enviar("GET", "auth/me").Espera(200));
         await suya.Enviar("POST", "auth/logout").Espera(204);
         await suya.Enviar("GET", "auth/me").Rechaza(401, "Token inválido");
-        await suyaEnOtro.Enviar("GET", "auth/me").Rechaza(401, "Token inválido");
         await suya.Enviar("POST", "auth/logout").Espera(204); // Salir dos veces no es un error.
 
         await Borrar(rh, cuenta);
@@ -67,14 +64,12 @@ public sealed class AuthContrato
         await Borrar(rh, cuenta);
     }
 
-    /// <summary>Con dos backends, los fallos se reparten: la cuenta de intentos es la misma.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task Cinco_fallos_bloquean_el_correo_exista_o_no(string url)
     {
         using var rh = await Backend.Como(url, Rh);
         using var anonimo = Backend.Anonimo(url);
-        using var enOtro = Backend.Anonimo(Backend.Otro(url));
         var cuenta = await CrearCuenta(rh);
 
         // Entrar reinicia la cuenta de fallos.
@@ -85,7 +80,7 @@ public sealed class AuthContrato
         {
             await Fallar(correo, 5);
             await Login(anonimo, correo, Inicial).Rechaza(429, Bloqueado);
-            await Login(enOtro, correo.ToUpperInvariant(), Inicial).Rechaza(429, Bloqueado);
+            await Login(anonimo, correo.ToUpperInvariant(), Inicial).Rechaza(429, Bloqueado);
         }
 
         // Restablecer la contraseña quita el bloqueo.
@@ -98,7 +93,7 @@ public sealed class AuthContrato
         {
             for (var n = 0; n < veces; n++)
             {
-                await Login(n % 2 == 0 ? anonimo : enOtro, correo, "incorrecta").Rechaza(401, Incorrectas);
+                await Login(anonimo, correo, "incorrecta").Rechaza(401, Incorrectas);
             }
         }
     }
@@ -108,12 +103,11 @@ public sealed class AuthContrato
     public async Task Los_intentos_simultaneos_no_superan_el_limite(string url)
     {
         using var anonimo = Backend.Anonimo(url);
-        using var enOtro = Backend.Anonimo(Backend.Otro(url));
         for (var ronda = 0; ronda < 3; ronda++)
         {
             var correo = $"{Unica()}@prueba.certus.mx";
             var respuestas = await Task.WhenAll(
-                Enumerable.Range(0, 12).Select(n => Login(n % 2 == 0 ? anonimo : enOtro, correo, "incorrecta")));
+                Enumerable.Range(0, 12).Select(_ => Login(anonimo, correo, "incorrecta")));
             Assert.Equal(
                 Enumerable.Repeat(401, 5).Concat(Enumerable.Repeat(429, 7)),
                 respuestas.Select(r => (int)r.StatusCode).Order());
@@ -135,19 +129,15 @@ public sealed class AuthContrato
             .Rechaza(422, "body: Value error, La contraseña nueva debe ser distinta de la actual");
         await otra.Enviar("GET", "auth/me").Espera(200); // Ninguno de los dos cambió nada.
 
-        // Con espacios y acentos: se guarda tal cual, y el otro backend la entiende.
+        // Con espacios y acentos: se guarda tal cual.
         const string Nueva = " ñandú 🦤 ";
         await Cambiar(Inicial, Nueva).Espera(204);
         await actual.Enviar("GET", "auth/me").Espera(200);
         await otra.Enviar("GET", "auth/me").Rechaza(401, "Token inválido");
         await Login(anonimo, cuenta.Email, Inicial).Rechaza(401, Incorrectas);
         await Login(anonimo, cuenta.Email, Nueva.Trim()).Rechaza(401, Incorrectas);
-        foreach (var backend in new[] { url, Backend.Otro(url) })
-        {
-            using var cliente = Backend.Anonimo(backend);
-            var sesion = await Login(cliente, cuenta.Email, Nueva).Espera(200);
-            Assert.False(sesion.GetProperty("debe_cambiar_password").GetBoolean());
-        }
+        var sesion = await Login(anonimo, cuenta.Email, Nueva).Espera(200);
+        Assert.False(sesion.GetProperty("debe_cambiar_password").GetBoolean());
 
         await Borrar(rh, cuenta);
 
@@ -212,17 +202,15 @@ public sealed class AuthContrato
             rh.Enviar("POST", $"empleados/{id}/acceso", Json(new { email, password = Inicial }));
     }
 
-    /// <summary>Con dos backends, la mitad de las peticiones va a cada uno.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task Un_empleado_no_recibe_dos_cuentas_a_la_vez(string url)
     {
         using var rh = await Backend.Como(url, Rh);
-        using var enOtro = await Backend.Como(Backend.Otro(url), Rh);
         for (var ronda = 0; ronda < 3; ronda++)
         {
             var empleado = (await rh.Enviar("POST", "empleados/", """{"estatus":"A"}""").Espera(201)).Id();
-            var respuestas = await Task.WhenAll(Enumerable.Range(0, 6).Select(n => (n % 2 == 0 ? rh : enOtro).Enviar(
+            var respuestas = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => rh.Enviar(
                 "POST",
                 $"empleados/{empleado}/acceso",
                 Json(new { email = $"{Unica()}@prueba.certus.mx", password = Inicial }))));
@@ -291,22 +279,19 @@ public sealed class AuthContrato
         }
     }
 
-    /// <summary>En Python puede quedar abierta la sesión de quien entra con la contraseña que RH está sustituyendo.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
     public async Task Restablecer_mientras_alguien_entra_no_deja_su_sesion_abierta(string url)
     {
-        Assert.SkipUnless(await Backend.EsCSharp(url), "Python no lo garantiza");
         using var anonimo = Backend.Anonimo(url);
         using var rh = await Backend.Como(url, Rh);
-        using var rhEnOtro = await Backend.Como(Backend.Otro(url), Rh);
         var cuenta = await CrearCuenta(rh);
         var anterior = Inicial;
         for (var ronda = 0; ronda < 12; ronda++)
         {
             var nueva = $"Temporal{ronda:000}";
             var entrada = Login(anonimo, cuenta.Email, anterior);
-            await Restablecer(ronda % 2 == 0 ? rh : rhEnOtro, cuenta.Id, nueva).Espera(204);
+            await Restablecer(rh, cuenta.Id, nueva).Espera(204);
             var respuesta = await entrada;
             if ((int)respuesta.StatusCode == 200)
             {

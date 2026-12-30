@@ -1,3 +1,5 @@
+using Certus.Api.Modules.Usuarios.Infrastructure;
+using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -21,5 +23,8 @@ public sealed class SesionConfiguration : IEntityTypeConfiguration<SesionModel>
         tabla.Property(s => s.IdUsuario).HasColumnName("id_usuario");
         tabla.Property(s => s.Creacion).HasColumnName("creacion");
         tabla.Property(s => s.Vencimiento).HasColumnName("vencimiento");
+        tabla.Referencia(typeof(UsuarioModel), nameof(SesionModel.IdUsuario), DeleteBehavior.Cascade);
+        tabla.HasIndex(s => s.IdUsuario).HasDatabaseName("ix_sesiones_id_usuario");
+        tabla.HasIndex(s => s.Vencimiento).HasDatabaseName("ix_sesiones_vencimiento");
     }
 }

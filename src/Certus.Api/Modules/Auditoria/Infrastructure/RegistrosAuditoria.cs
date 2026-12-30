@@ -27,5 +27,6 @@ public sealed class RegistroAuditoriaConfiguration : IEntityTypeConfiguration<Re
         tabla.Property(r => r.Registro).HasColumnName("registro").HasMaxLength(254).IsUnicode(false);
         tabla.Property(r => r.Campos).HasColumnName("campos"); // EF guarda la lista como JSON, igual que Python.
         tabla.Property(r => r.Ip).HasColumnName("ip").HasMaxLength(45).IsUnicode(false);
+        tabla.HasIndex(r => r.Fecha).HasDatabaseName("ix_auditoria_fecha");
     }
 }

@@ -74,7 +74,6 @@ public sealed class ReglasTests
         {
             ["ConnectionStrings:Certus"] = "x",
             ["CORS_ORIGINS"] = "http://frontend.test",
-            ["FASTAPI_URL"] = "http://fastapi.test",
             ["PROXIES_CONFIABLES"] = redes,
         }).Build();
 

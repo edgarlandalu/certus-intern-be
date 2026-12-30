@@ -21,7 +21,7 @@ public sealed record FiltroSolicitudes(
 public interface ISolicitudes
 {
     /// <summary>
-    /// Quien bloquee al mismo empleado, también en Python, espera a que termine la transacción. Se llama antes de leer
+    /// Quien bloquee al mismo empleado espera a que termine la transacción. Se llama antes de leer
     /// el saldo o las fechas de los que depende lo que se guarda.
     /// </summary>
     Task BloquearEmpleado(Guid idEmpleado, CancellationToken cancelacion);

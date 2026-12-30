@@ -7,8 +7,8 @@ namespace Certus.Api.Shared;
 public static class Bloqueos
 {
     /// <summary>
-    /// Hace esperar a quien bloquee las mismas filas, también en Python, hasta que termine la transacción. Se llama
-    /// antes de leer lo que protege.
+    /// Hace esperar a quien bloquee las mismas filas hasta que termine la transacción. Se llama antes de leer lo que
+    /// protege.
     /// </summary>
     /// <param name="mismoValor">Reescribe una columna con su propio valor.</param>
     /// <returns>false si ninguna fila cumple la condición.</returns>

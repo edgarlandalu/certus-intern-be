@@ -1,4 +1,6 @@
+using Certus.Api.Modules.Empleados.Domain;
 using Certus.Api.Modules.Roles.Domain;
+using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -46,6 +48,7 @@ public sealed class RolConfiguration :
         tabla.Property(r => r.Nombre).HasColumnName("nombre").HasMaxLength(50).IsUnicode(false);
         tabla.Property(r => r.RolBase).HasColumnName("rol_base").HasConversion<string>().HasMaxLength(20).IsUnicode(false);
         tabla.Property(r => r.Activo).HasColumnName("activo");
+        tabla.HasIndex(r => r.Nombre).IsUnique().HasDatabaseName("uq_roles_catalogo_nombre");
     }
 
     public void Configure(EntityTypeBuilder<RolEmpleadoModel> tabla)
@@ -54,6 +57,9 @@ public sealed class RolConfiguration :
         tabla.Property(r => r.Id).HasColumnName("id");
         tabla.Property(r => r.IdEmpleado).HasColumnName("id_empleado");
         tabla.Property(r => r.IdRol).HasColumnName("id_rol");
+        tabla.Referencia(typeof(Empleado), nameof(RolEmpleadoModel.IdEmpleado), DeleteBehavior.Cascade);
+        tabla.Referencia(typeof(RolCatalogoModel), nameof(RolEmpleadoModel.IdRol));
+        tabla.HasIndex(r => r.IdEmpleado).IsUnique().HasDatabaseName("uq_roles_empleados_id_empleado");
     }
 
     public void Configure(EntityTypeBuilder<PermisosRolModel> tabla)
@@ -66,8 +72,8 @@ public sealed class RolConfiguration :
         tabla.Property(p => p.Permisos).HasColumnName("permisos");
         tabla.Property(p => p.IdAutor).HasColumnName("id_autor");
         tabla.Property(p => p.Fecha).HasColumnName("fecha");
-
-        // Para que EF guarde un rol nuevo antes que su historial.
-        tabla.HasOne<RolCatalogoModel>().WithMany().HasForeignKey(p => p.IdRol);
+        tabla.Referencia(typeof(RolCatalogoModel), nameof(PermisosRolModel.IdRol));
+        tabla.Referencia(typeof(Empleado), nameof(PermisosRolModel.IdAutor));
+        tabla.HasIndex(p => p.IdRol).HasDatabaseName("ix_permisos_rol_id_rol");
     }
 }
