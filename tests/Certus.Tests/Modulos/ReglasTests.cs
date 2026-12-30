@@ -3,6 +3,7 @@ using Certus.Api.Modules.Auth.Application;
 using Certus.Api.Modules.Auth.Domain;
 using Certus.Api.Modules.Calendario.Domain;
 using Certus.Api.Modules.Roles.Domain;
+using Certus.Api.Modules.Roles.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
@@ -28,8 +29,18 @@ public sealed class ReglasTests
     [InlineData(NombreRol.EMPLEADO, null, false)]
     [InlineData(NombreRol.EMPLEADO, Permiso.CalendarioCrear, true)]
     [InlineData(NombreRol.RH, Permiso.CalendarioEditar, false)]
-    public void Los_permisos_editados_sustituyen_a_los_del_rol_base(NombreRol rolBase, string? editado, bool esperado) =>
-        Assert.Equal(esperado, new Rol(rolBase, editado is null ? null : [editado]).Tiene(Permiso.CalendarioCrear));
+    public void Los_permisos_editados_sustituyen_a_los_del_rol_base(NombreRol rolBase, string? editado, bool esperado)
+    {
+        var guardado = new RolActivo
+        {
+            Nombre = "Rol",
+            Base = rolBase,
+            Permisos = editado is null ? null : $"""["retirado.ver", "{editado}"]""",
+        };
+        var rol = guardado.ARol();
+        Assert.Equal(esperado, rol.Tiene(Permiso.CalendarioCrear));
+        Assert.False(rol.Tiene("retirado.ver")); // Un permiso que ya no existe se ignora.
+    }
 
     [Theory]
     [InlineData("0.0.0.0/0")]

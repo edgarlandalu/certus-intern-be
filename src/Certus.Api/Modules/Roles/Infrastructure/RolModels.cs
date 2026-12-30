@@ -7,6 +7,7 @@ namespace Certus.Api.Modules.Roles.Infrastructure;
 public sealed class RolCatalogoModel
 {
     public Guid Id { get; init; }
+    public required string Nombre { get; init; }
     public NombreRol RolBase { get; init; }
     public bool Activo { get; init; }
 }
@@ -23,10 +24,13 @@ public sealed class PermisosRolModel
 {
     public Guid Id { get; init; }
     public Guid IdRol { get; init; }
+    public required string Nombre { get; init; }
+    public bool Activo { get; init; }
 
     /// <summary>Lista en JSON.</summary>
     public required string Permisos { get; init; }
 
+    public Guid IdAutor { get; init; }
     public DateTimeOffset Fecha { get; init; }
 }
 
@@ -39,6 +43,7 @@ public sealed class RolConfiguration :
     {
         tabla.ToTable("roles_catalogo");
         tabla.Property(r => r.Id).HasColumnName("id");
+        tabla.Property(r => r.Nombre).HasColumnName("nombre").HasMaxLength(50).IsUnicode(false);
         tabla.Property(r => r.RolBase).HasColumnName("rol_base").HasConversion<string>().HasMaxLength(20).IsUnicode(false);
         tabla.Property(r => r.Activo).HasColumnName("activo");
     }
@@ -56,7 +61,13 @@ public sealed class RolConfiguration :
         tabla.ToTable("permisos_rol");
         tabla.Property(p => p.Id).HasColumnName("id");
         tabla.Property(p => p.IdRol).HasColumnName("id_rol");
+        tabla.Property(p => p.Nombre).HasColumnName("nombre").HasMaxLength(50).IsUnicode(false);
+        tabla.Property(p => p.Activo).HasColumnName("activo");
         tabla.Property(p => p.Permisos).HasColumnName("permisos");
+        tabla.Property(p => p.IdAutor).HasColumnName("id_autor");
         tabla.Property(p => p.Fecha).HasColumnName("fecha");
+
+        // Para que EF guarde un rol nuevo antes que su historial.
+        tabla.HasOne<RolCatalogoModel>().WithMany().HasForeignKey(p => p.IdRol);
     }
 }

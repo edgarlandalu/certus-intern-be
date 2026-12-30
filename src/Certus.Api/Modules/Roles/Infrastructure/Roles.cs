@@ -1,6 +1,4 @@
-using System.Text.Json;
 using Certus.Api.Modules.Roles.Application;
-using Certus.Api.Modules.Roles.Domain;
 using Certus.Api.Modules.Usuarios.Infrastructure;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -14,23 +12,12 @@ public sealed class Roles(CertusDbContext db) : IRoles
         var consulta =
             from usuario in db.Set<UsuarioModel>()
             join asignado in db.Set<RolEmpleadoModel>() on usuario.IdEmpleado equals asignado.IdEmpleado
-            join rol in db.Set<RolCatalogoModel>() on asignado.IdRol equals rol.Id
-            where usuario.Id == idUsuario && rol.Activo
-            select new
-            {
-                asignado.IdEmpleado,
-                rol.RolBase,
-                Permisos = db.Set<PermisosRolModel>()
-                    .Where(cambio => cambio.IdRol == rol.Id)
-                    .OrderByDescending(cambio => cambio.Fecha)
-                    .Select(cambio => cambio.Permisos)
-                    .FirstOrDefault(),
-            };
+            join rol in db.DeRolesActivos() on asignado.IdRol equals rol.Id
+            where usuario.Id == idUsuario
+            select new { asignado.IdEmpleado, Rol = rol };
 
         return await consulta.SingleOrDefaultAsync(cancelacion) is { } fila
-            ? new RolAsignado(
-                fila.IdEmpleado,
-                new Rol(fila.RolBase, fila.Permisos is null ? null : JsonSerializer.Deserialize<string[]>(fila.Permisos)))
+            ? new RolAsignado(fila.IdEmpleado, fila.Rol.ARol())
             : null;
     }
 }

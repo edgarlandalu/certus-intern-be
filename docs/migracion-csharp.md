@@ -75,8 +75,8 @@ no permite referencias circulares entre proyectos.
 
 ### Avance (2026-12-30)
 
-- **Fase 0:** los contratos de `calendario`, `organizacion`, `perfiles`, `empleados` y `usuarios` corren contra
-  ambos backends; el de los demás módulos se escribe en su fase.
+- **Fase 0:** los contratos de `calendario`, `organizacion`, `perfiles`, `empleados`, `usuarios` y `roles`
+  corren contra ambos backends; el de los demás módulos se escribe en su fase.
 - **Fase 1:** completa, salvo los modelos de EF, que se agregan con el módulo que los usa.
 - **Fase 2:** completa: sesión, permisos, alcance por rol y auditoría de los módulos activos.
 - **Fase 3:** `calendario` activo en desarrollo y pasa el contrato. Desde el frontend funciona la lectura; falta crear,
@@ -87,6 +87,8 @@ no permite referencias circulares entre proyectos.
 - **Fase 6:** `empleados` activo en desarrollo y pasa el contrato con cada rol. Falta probarlo desde el frontend.
   `/empleados/{id}/acceso` sigue en FastAPI hasta la fase 9.
 - **Fase 7:** `usuarios` activo en desarrollo y pasa el contrato. Falta probarlo desde el frontend.
+- **Fase 8:** `roles` activo en desarrollo; pasa el contrato y las pruebas de concurrencia. Falta probarlo desde el
+  frontend.
 
 ## Contrato que no debe cambiar
 
@@ -110,6 +112,8 @@ no permite referencias circulares entre proyectos.
 - **Correos:** C# aplica las reglas de `email-validator` sin la librería. Responde 422 a `Ana <ana@certus.mx>`, del que
   Python extrae el correo; usa un solo mensaje, sin el motivo; no revisa la dirección de escritura en dominios árabes o
   hebreos; y lista una cuenta con un correo inválido ya guardado, que en Python haría fallar el listado.
+- **Roles:** C# bloquea el rol antes de cambiarlo, asignarlo o darlo de baja. Python no, así que dos cambios simultáneos
+  pueden pisarse. En `PUT /roles/empleados/{id}`, sin permiso C# responde 403 aunque los datos sean inválidos; Python, 422.
 
 ## Reglas durante la convivencia
 

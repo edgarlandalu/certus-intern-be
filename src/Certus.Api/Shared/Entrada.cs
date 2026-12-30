@@ -240,23 +240,43 @@ public sealed class Entrada
         return LeerOpcion<T>(["body", campo], LeerTexto(valor));
     }
 
+    /// <summary>Lista de algunas de las opciones; las repetidas cuentan una vez.</summary>
+    public IReadOnlySet<string>? Conjunto(string campo, IReadOnlyList<string> opciones, bool obligatorio = false)
+    {
+        if (!TieneValor(campo, obligatorio, out var valor))
+        {
+            return null;
+        }
+
+        if (valor.ValueKind != JsonValueKind.Array)
+        {
+            return Error<IReadOnlySet<string>>("set_type", ["body", campo], "Input should be a valid set");
+        }
+
+        return valor.EnumerateArray()
+            .Select((elemento, indice) => UnaDe(opciones, ["body", campo, indice], LeerTexto(elemento)))
+            .OfType<string>()
+            .ToHashSet();
+    }
+
     /// <summary>El valor ya leído de un campo, o null si no se envió.</summary>
     public Campo<T>? Enviado<T>(string campo, T valor) => Tiene(campo) ? new Campo<T>(valor) : null;
 
     private T? LeerOpcion<T>(object[] loc, string? texto) where T : struct, Enum
     {
         // Compara nombres porque Enum.TryParse también acepta números.
-        var nombres = Enum.GetNames<T>();
-        if (texto is not null && nombres.Contains(texto))
+        return UnaDe(Enum.GetNames<T>(), loc, texto) is { } nombre ? Enum.Parse<T>(nombre) : null;
+    }
+
+    private string? UnaDe(IReadOnlyList<string> opciones, object[] loc, string? texto)
+    {
+        if (texto is not null && opciones.Contains(texto))
         {
-            return Enum.Parse<T>(texto);
+            return texto;
         }
 
-        var opciones = nombres.Select(nombre => $"'{nombre}'").ToArray();
-        return Error<T?>(
-            "enum",
-            loc,
-            $"Input should be {string.Join(", ", opciones[..^1])} or {opciones[^1]}");
+        var citadas = opciones.Select(opcion => $"'{opcion}'").ToArray();
+        return Error<string>("enum", loc, $"Input should be {string.Join(", ", citadas[..^1])} or {citadas[^1]}");
     }
 
     /// <summary>Un PATCH cambia al menos un campo y no vacía los obligatorios.</summary>

@@ -52,7 +52,10 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or EmpleadoJefeNoEncontradoException
             or PerfilNoEncontradoException
             or EmpleadoNoEncontradoException
-            or UsuarioNoEncontradoException => 404,
+            or UsuarioNoEncontradoException
+            or RolNoEncontradoException
+            or RolNoAsignadoException
+            or EmpleadoSinRegistroException => 404,
         NombreRegistradoException
             or JefaturaRepetidaException
             or CatalogoEnUsoException
@@ -61,11 +64,16 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or CodigoRepetidoException
             or EmpleadoConHistorialException
             or CorreoRegistradoException
+            or RolRepetidoException
+            or RolOriginalException
+            or RolEnUsoException
             or UltimoRhException => 409,
         EntradaInvalidaException
             or FechaCalendarioInvalidaException
             or PerfilReferenciaInexistenteException
-            or EmpleadoReferenciaInexistenteException => 422,
+            or EmpleadoReferenciaInexistenteException
+            or RolBaseInvalidoException
+            or PermisosInvalidosException => 422,
         BadHttpRequestException error => error.StatusCode, // por ejemplo, 413 si el cuerpo es demasiado grande
         _ => null,
     };

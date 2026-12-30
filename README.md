@@ -26,10 +26,9 @@ cuentas de prueba están en el README de ese proyecto.
 
 | Módulo | Lo atiende | Código en C# |
 |---|---|---|
-| `calendario`, `organizacion`, `perfiles`, `empleados`, `usuarios` | C# | Completo |
+| `calendario`, `organizacion`, `perfiles`, `empleados`, `usuarios`, `roles` | C# | Completo |
 | `auth` | FastAPI | Parcial: solo valida la sesión |
-| `roles` | FastAPI | Parcial: comprueba permisos, resuelve el alcance y protege al último RH |
-| `auditoria` | FastAPI | Parcial: solo registra las acciones de jefaturas, empleados y cuentas |
+| `auditoria` | FastAPI | Parcial: solo registra las acciones de jefaturas, empleados, cuentas y roles |
 | `vacaciones` | FastAPI | Sin empezar |
 
 `MODULOS_ACTIVOS` indica qué atiende C#. Para devolver un módulo a FastAPI, agrega a `.env` la lista sin él,

@@ -11,16 +11,9 @@ public sealed class PersonasDeRh(CertusDbContext db) : IPersonasDeRh
 {
     public async Task<IReadOnlyCollection<Guid>> ConAccesoBloqueadas(CancellationToken cancelacion)
     {
-        if (db.Database.CurrentTransaction is null)
-        {
-            throw new InvalidOperationException("Sin una transacción, el bloqueo se libera antes de guardar");
-        }
-
-        // Python bloquea las mismas filas: reescribirlas con su valor hace esperar a ambos backends. Sin esto, las
-        // dos últimas personas de RH podrían quitarse el acceso a la vez.
-        await db.Set<RolCatalogoModel>()
-            .Where(r => r.RolBase == NombreRol.RH)
-            .ExecuteUpdateAsync(fila => fila.SetProperty(r => r.Activo, r => r.Activo), cancelacion);
+        // Python bloquea las mismas filas. Sin esto, las dos últimas personas de RH podrían quitarse el acceso a la vez.
+        await db.Bloquear<RolCatalogoModel>(
+            r => r.RolBase == NombreRol.RH, fila => fila.SetProperty(r => r.Activo, r => r.Activo), cancelacion);
 
         // Quién puede entrar debe coincidir con Sesiones.
         var conAcceso =

@@ -25,6 +25,13 @@ public static class Backend
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
 
+    /// <summary>Para lo que C# garantiza y Python no.</summary>
+    public static async Task<bool> EsCSharp(string url)
+    {
+        using var cliente = Anonimo(url);
+        return (await cliente.Enviar("GET", "health")).Headers.Server.ToString() == "Kestrel";
+    }
+
     public static HttpClient Anonimo(string url) => new() { BaseAddress = new Uri($"{url}/api/v1/") };
 
     /// <param name="cuenta">Una de las que crea scripts/seed_vacaciones.py, sin el dominio.</param>

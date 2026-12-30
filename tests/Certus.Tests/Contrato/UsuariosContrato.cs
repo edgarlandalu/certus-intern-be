@@ -1,4 +1,5 @@
 using Xunit;
+using static Certus.Tests.Contrato.Cuentas;
 using static Certus.Tests.Contrato.Respuestas;
 
 namespace Certus.Tests.Contrato;
@@ -225,35 +226,6 @@ public sealed class UsuariosContrato
         }
     }
 
-    private sealed record Cuenta(Guid Id, string Email, Guid IdEmpleado);
-
-    private static string Unica() => $"c{Guid.NewGuid():N}"[..12];
-
     private static Task<HttpResponseMessage> Cambiar(HttpClient cliente, Guid id, object email) =>
         cliente.Enviar("PATCH", $"usuarios/{id}", Json(new { email }));
-
-    private static async Task<HttpClient> Entrar(string url, Cuenta cuenta) =>
-        Backend.ConToken(url, await Backend.IniciarSesion(url, cuenta.Email.Split('@')[0]));
-
-    private static async Task<Cuenta> CrearCuenta(HttpClient rh, string? nombre = null)
-    {
-        var empleado = await rh.Enviar("POST", "empleados/", """{"estatus":"A"}""").Espera(201);
-        return await DarAcceso(rh, empleado.Id(), $"{nombre ?? Unica()}@prueba.certus.mx");
-    }
-
-    private static async Task<Cuenta> DarAcceso(HttpClient rh, Guid idEmpleado, string email)
-    {
-        var acceso = await rh.Enviar(
-            "POST", $"empleados/{idEmpleado}/acceso", Json(new { email, password = "Prueba1234" })).Espera(201);
-        return new Cuenta(acceso.Id("id_usuario"), email, idEmpleado);
-    }
-
-    /// <summary>Con el expediente se borra también la cuenta.</summary>
-    private static async Task Borrar(HttpClient rh, params Cuenta[] cuentas)
-    {
-        foreach (var cuenta in cuentas)
-        {
-            await rh.Enviar("DELETE", $"empleados/{cuenta.IdEmpleado}").Espera(204);
-        }
-    }
 }

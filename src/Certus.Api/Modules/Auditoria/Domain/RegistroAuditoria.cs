@@ -12,6 +12,8 @@ public static class Accion
     public const string EmpleadoListar = "empleado.listar";
     public const string JefaturaCrear = "jefatura.crear";
     public const string JefaturaBaja = "jefatura.baja";
+    public const string RolAsignar = "rol.asignar";
+    public const string RolQuitar = "rol.quitar";
 }
 
 /// <param name="Registro">Id de lo que se tocó.</param>
