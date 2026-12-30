@@ -47,15 +47,15 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
         }
     }
 
-    public async Task<bool> Borrar(Guid id, CancellationToken cancelacion)
+    public virtual async Task<bool> Borrar(Guid id, CancellationToken cancelacion)
     {
         try
         {
             return await Tabla.Where(r => r.Id == id).ExecuteDeleteAsync(cancelacion) > 0;
         }
-        catch (SqlException error) when (error.Number == LlaveForanea && EnUso() is not null)
+        catch (SqlException error) when (error.Number == LlaveForanea && EnUso(id) is not null)
         {
-            throw EnUso()!;
+            throw EnUso(id)!;
         }
     }
 
@@ -66,7 +66,7 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
     protected virtual Exception? ReferenciaInexistente() => Duplicado();
 
     /// <summary>Error si otras filas apuntan al registro que se borra; null deja pasar el de la base.</summary>
-    protected virtual Exception? EnUso() => null;
+    protected virtual Exception? EnUso(Guid id) => null;
 
     private async Task Guardar(CancellationToken cancelacion)
     {

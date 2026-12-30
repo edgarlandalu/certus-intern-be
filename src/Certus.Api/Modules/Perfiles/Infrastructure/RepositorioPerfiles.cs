@@ -11,7 +11,7 @@ public sealed class RepositorioPerfiles(CertusDbContext db) : Repositorio<Perfil
 
     protected override Exception ReferenciaInexistente() => new PerfilReferenciaInexistenteException();
 
-    protected override Exception EnUso() => new PerfilEnUsoException();
+    protected override Exception EnUso(Guid id) => new PerfilEnUsoException();
 }
 
 public sealed class PerfilConfiguration : IEntityTypeConfiguration<Perfil>

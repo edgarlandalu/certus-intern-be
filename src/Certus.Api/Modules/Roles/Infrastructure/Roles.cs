@@ -9,7 +9,7 @@ namespace Certus.Api.Modules.Roles.Infrastructure;
 
 public sealed class Roles(CertusDbContext db) : IRoles
 {
-    public async Task<Rol?> RolDeUsuario(Guid idUsuario, CancellationToken cancelacion)
+    public async Task<RolAsignado?> RolDeUsuario(Guid idUsuario, CancellationToken cancelacion)
     {
         var consulta =
             from usuario in db.Set<UsuarioModel>()
@@ -18,6 +18,7 @@ public sealed class Roles(CertusDbContext db) : IRoles
             where usuario.Id == idUsuario && rol.Activo
             select new
             {
+                asignado.IdEmpleado,
                 rol.RolBase,
                 Permisos = db.Set<PermisosRolModel>()
                     .Where(cambio => cambio.IdRol == rol.Id)
@@ -27,7 +28,9 @@ public sealed class Roles(CertusDbContext db) : IRoles
             };
 
         return await consulta.SingleOrDefaultAsync(cancelacion) is { } fila
-            ? new Rol(fila.RolBase, fila.Permisos is null ? null : JsonSerializer.Deserialize<string[]>(fila.Permisos))
+            ? new RolAsignado(
+                fila.IdEmpleado,
+                new Rol(fila.RolBase, fila.Permisos is null ? null : JsonSerializer.Deserialize<string[]>(fila.Permisos)))
             : null;
     }
 }

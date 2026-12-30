@@ -49,6 +49,10 @@ public sealed class AutenticacionPorSesion(
 
 public static class ModuloAuth
 {
+    /// <summary>Id de quien hace la petición, en una ruta que exige sesión.</summary>
+    public static Guid IdUsuario(this ClaimsPrincipal usuario) =>
+        Guid.Parse(usuario.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
     /// <summary>Toda ruta exige sesión, salvo las marcadas con AllowAnonymous.</summary>
     public static void AddSesionObligatoria(this IServiceCollection servicios)
     {

@@ -1,5 +1,5 @@
 using Certus.Api.Modules.Auth.Application;
-using Certus.Api.Modules.Empleados.Infrastructure;
+using Certus.Api.Modules.Empleados.Domain;
 using Certus.Api.Modules.Usuarios.Infrastructure;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -17,9 +17,9 @@ public sealed class Sesiones(CertusDbContext db) : ISesiones
                 sesion.Vencimiento,
                 db.Set<UsuarioModel>().Any(usuario =>
                     usuario.Id == sesion.IdUsuario
-                    && (usuario.Estatus == null || usuario.Estatus == EmpleadoModel.Activo)
-                    && db.Set<EmpleadoModel>().Any(empleado =>
-                        empleado.Id == usuario.IdEmpleado && empleado.Estatus == EmpleadoModel.Activo))))
+                    && (usuario.Estatus == null || usuario.Estatus == Empleado.Activo)
+                    && db.Set<Empleado>().Any(empleado =>
+                        empleado.Id == usuario.IdEmpleado && empleado.Estatus == Empleado.Activo))))
             .SingleOrDefaultAsync(cancelacion);
 
     public Task Borrar(string hashToken, CancellationToken cancelacion) =>

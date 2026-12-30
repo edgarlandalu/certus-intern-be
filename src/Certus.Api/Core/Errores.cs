@@ -1,5 +1,6 @@
 using Certus.Api.Modules.Auth.Domain;
 using Certus.Api.Modules.Calendario.Domain;
+using Certus.Api.Modules.Empleados.Domain;
 using Certus.Api.Modules.Organizacion.Domain;
 using Certus.Api.Modules.Perfiles.Domain;
 using Certus.Api.Modules.Roles.Domain;
@@ -41,20 +42,27 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
     private static int? Estatus(Exception excepcion) => excepcion switch
     {
         TokenInvalidoException => 401,
-        AccesoDenegadoException => 403,
+        AccesoDenegadoException or CambioReservadoException or EmpleadoFueraDeAlcanceException => 403,
         FechaCalendarioNoEncontradaException
             or DepartamentoNoEncontradoException
             or PuestoNoEncontradoException
             or OficinaNoEncontradaException
             or JefaturaNoEncontradaException
             or EmpleadoJefeNoEncontradoException
-            or PerfilNoEncontradoException => 404,
+            or PerfilNoEncontradoException
+            or EmpleadoNoEncontradoException => 404,
         NombreRegistradoException
             or JefaturaRepetidaException
             or CatalogoEnUsoException
             or PerfilRepetidoException
-            or PerfilEnUsoException => 409,
-        EntradaInvalidaException or FechaCalendarioInvalidaException or PerfilReferenciaInexistenteException => 422,
+            or PerfilEnUsoException
+            or CodigoRepetidoException
+            or EmpleadoConHistorialException
+            or UltimoRhException => 409,
+        EntradaInvalidaException
+            or FechaCalendarioInvalidaException
+            or PerfilReferenciaInexistenteException
+            or EmpleadoReferenciaInexistenteException => 422,
         BadHttpRequestException error => error.StatusCode, // por ejemplo, 413 si el cuerpo es demasiado grande
         _ => null,
     };

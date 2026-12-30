@@ -9,20 +9,20 @@ public sealed class Departamentos(CertusDbContext db) : Repositorio<Departamento
 {
     protected override Exception Duplicado() => new NombreRegistradoException("departamento");
 
-    protected override Exception EnUso() => new CatalogoEnUsoException("El departamento");
+    protected override Exception EnUso(Guid id) => new CatalogoEnUsoException("El departamento");
 }
 
 public sealed class Puestos(CertusDbContext db) : Repositorio<Puesto>(db)
 {
     protected override Exception Duplicado() => new NombreRegistradoException("puesto");
 
-    protected override Exception EnUso() => new CatalogoEnUsoException("El puesto");
+    protected override Exception EnUso(Guid id) => new CatalogoEnUsoException("El puesto");
 }
 
 /// <summary>Las oficinas admiten nombres repetidos.</summary>
 public sealed class Oficinas(CertusDbContext db) : Repositorio<Oficina>(db)
 {
-    protected override Exception EnUso() => new CatalogoEnUsoException("La oficina");
+    protected override Exception EnUso(Guid id) => new CatalogoEnUsoException("La oficina");
 }
 
 public sealed class CatalogosConfiguration

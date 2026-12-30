@@ -15,9 +15,13 @@ public static class Backend
 
     private static readonly Dictionary<(string Url, string Cuenta), string> Tokens = [];
 
-    public static TheoryData<string> Todos => new(
-        (Environment.GetEnvironmentVariable("CONTRATO_URLS") ?? "")
-            .Split(',', StringSplitOptions.RemoveEmptyEntries));
+    private static string[] Urls =>
+        (Environment.GetEnvironmentVariable("CONTRATO_URLS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+    public static TheoryData<string> Todos => new(Urls);
+
+    /// <summary>El otro backend, para peticiones simultáneas entre ambos; si solo hay uno, el mismo.</summary>
+    public static string Otro(string url) => Urls.FirstOrDefault(otra => otra != url, url);
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
 

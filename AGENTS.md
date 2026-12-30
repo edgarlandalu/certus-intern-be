@@ -164,6 +164,9 @@ Entre paréntesis, el hallazgo de la auditoría que explica cada una:
   métodos cortos y retornos tempranos en lugar de condiciones anidadas.
 - **Mantenible:** sigue la estructura y los patrones de los módulos existentes, y nombra los valores con significado de
   negocio en lugar de dejarlos sueltos en el código.
+- **Interfaces pequeñas:** cada interfaz declara solo lo que usa quien la consume.
+- **Implementaciones intercambiables:** toda implementación, también las de prueba, cumple lo que promete su interfaz;
+  ninguna exige más ni omite un resultado o error documentado.
 - Crea una abstracción solo cuando exista un segundo uso real o la exija una frontera entre capas.
 - Maneja los errores de forma explícita: ningún `catch` vacío ni un valor ambiguo para indicar un fallo.
 - Comenta solo los motivos que el código no muestra.

@@ -9,6 +9,9 @@ public sealed class UsuarioModel
     public Guid Id { get; init; }
     public string? Estatus { get; init; }
     public Guid? IdEmpleado { get; init; }
+
+    /// <summary>Null si la cuenta aún no puede entrar.</summary>
+    public string? PasswordHash { get; init; }
 }
 
 public sealed class UsuarioConfiguration : IEntityTypeConfiguration<UsuarioModel>
@@ -19,5 +22,6 @@ public sealed class UsuarioConfiguration : IEntityTypeConfiguration<UsuarioModel
         tabla.Property(u => u.Id).HasColumnName("id");
         tabla.Property(u => u.Estatus).HasColumnName("estatus").HasMaxLength(1).IsUnicode(false);
         tabla.Property(u => u.IdEmpleado).HasColumnName("id_empleado");
+        tabla.Property(u => u.PasswordHash).HasColumnName("password").HasMaxLength(255).IsUnicode(false);
     }
 }

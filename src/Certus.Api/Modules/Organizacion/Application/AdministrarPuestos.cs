@@ -35,7 +35,7 @@ public sealed class AdministrarPuestos(IRepositorio<Puesto> puestos)
         {
             Nombre = cambios.Nombre ?? actual.Nombre,
             Nivel = cambios.Nivel ?? actual.Nivel,
-            Descripcion = cambios.Descripcion is { } descripcion ? descripcion.Valor : actual.Descripcion,
+            Descripcion = cambios.Descripcion.O(actual.Descripcion),
         };
         return await puestos.Actualizar(editado, cancelacion)
             ? PuestoDto.De(editado)

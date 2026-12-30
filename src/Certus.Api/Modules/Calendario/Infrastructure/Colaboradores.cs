@@ -1,5 +1,5 @@
 using Certus.Api.Modules.Calendario.Application;
-using Certus.Api.Modules.Empleados.Infrastructure;
+using Certus.Api.Modules.Empleados.Domain;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,8 +9,8 @@ public sealed class Colaboradores(CertusDbContext db) : IColaboradores
 {
     public async Task<IReadOnlyList<Colaborador>> ActivosConNacimiento(CancellationToken cancelacion)
     {
-        var empleados = await db.Set<EmpleadoModel>()
-            .Where(e => e.Estatus == EmpleadoModel.Activo && e.FechaNacimiento != null)
+        var empleados = await db.Set<Empleado>()
+            .Where(e => e.Estatus == Empleado.Activo && e.FechaNacimiento != null)
             .Select(e => new { e.Nombre, e.Paterno, e.Materno, Nacimiento = e.FechaNacimiento!.Value })
             .ToListAsync(cancelacion);
 

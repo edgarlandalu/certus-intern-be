@@ -18,6 +18,9 @@ public sealed class Entrada
 {
     private const string FormatoFecha = "yyyy-MM-dd";
 
+    private static readonly string[] FormatosFechaHora =
+        [FormatoFecha, "yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"];
+
     private readonly List<ErrorDeEntrada> _errores = [];
     private readonly JsonElement _cuerpo;
 
@@ -66,6 +69,35 @@ public sealed class Entrada
             ? id
             : Error<Guid>("uuid_parsing", ["path", nombre], "Input should be a valid UUID");
 
+    public Guid? ParametroIdOpcional(string nombre, string? valor) =>
+        valor is null ? null
+        : Guid.TryParse(valor, out var id) ? id
+        : Error<Guid?>("uuid_parsing", ["query", nombre], "Input should be a valid UUID");
+
+    public T? ParametroOpcion<T>(string nombre, string? valor) where T : struct, Enum =>
+        valor is null ? null : LeerOpcion<T>(["query", nombre], valor);
+
+    /// <summary>`limit`, sin el cual se devuelve todo, y `offset`.</summary>
+    public Pagina ParametrosDePagina(string? limit, string? offset) => new(
+        ParametroEntero("limit", limit, minimo: 1, maximo: 100),
+        ParametroEntero("offset", offset, minimo: 0, maximo: 1_000_000) ?? 0);
+
+    public string? ParametroBuscar(string? valor) => valor is null ? null : LargoMaximo(["query", "buscar"], valor, 100);
+
+    private int? ParametroEntero(string nombre, string? valor, int minimo, int maximo)
+    {
+        if (valor is null)
+        {
+            return null;
+        }
+
+        object[] loc = ["query", nombre];
+        return double.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numero)
+            ? EnRango(loc, numero, minimo, maximo)
+            : Error<int?>(
+                "int_parsing", loc, "Input should be a valid integer, unable to parse string as an integer");
+    }
+
     /// <summary>Lee el id de una ruta que no tiene más parámetros.</summary>
     public static Guid IdDeRuta(string nombre, string valor)
     {
@@ -78,17 +110,20 @@ public sealed class Entrada
     public bool Tiene(string campo) => _cuerpo.TryGetProperty(campo, out _);
 
     /// <summary>Un campo no obligatorio devuelve null si no se envió o si se envió como null.</summary>
-    public string? Texto(string campo, int maximo, int minimo = 0, bool obligatorio = false)
+    public string? Texto(
+        string campo, int maximo, int minimo = 0, bool obligatorio = false, bool recortar = true)
     {
         if (!TieneValor(campo, obligatorio, out var valor))
         {
             return null;
         }
 
-        if (LeerTexto(valor)?.Trim() is not { } texto)
+        if (LeerTexto(valor) is not { } texto)
         {
             return Error<string>("string_type", ["body", campo], "Input should be a valid string");
         }
+
+        texto = recortar ? texto.Trim() : texto;
 
         if (texto.Length < minimo)
         {
@@ -96,10 +131,7 @@ public sealed class Entrada
                 "string_too_short", ["body", campo], $"String should have at least {minimo} {Caracteres(minimo)}");
         }
 
-        return texto.Length <= maximo
-            ? texto
-            : Error<string>(
-                "string_too_long", ["body", campo], $"String should have at most {maximo} {Caracteres(maximo)}");
+        return LargoMaximo(["body", campo], texto, maximo);
     }
 
     public int? Entero(string campo, int minimo, int maximo, bool obligatorio = false)
@@ -116,7 +148,11 @@ public sealed class Entrada
         }
 
         // Como double, un número enorme también se compara con el rango en lugar de fallar.
-        var numero = valor.GetDouble();
+        return EnRango(loc, valor.GetDouble(), minimo, maximo);
+    }
+
+    private int? EnRango(object[] loc, double numero, int minimo, int maximo)
+    {
         if (numero < minimo)
         {
             return Error<int?>("greater_than_equal", loc, $"Input should be greater than or equal to {minimo}");
@@ -145,15 +181,37 @@ public sealed class Entrada
             : Error<Guid?>("uuid_parsing", ["body", campo], "Input should be a valid UUID");
     }
 
-    public DateOnly? Fecha(string campo, bool obligatorio = false)
+    /// <param name="anteriorA">Si se indica, la fecha debe ser de un día anterior.</param>
+    public DateOnly? Fecha(string campo, bool obligatorio = false, DateOnly? anteriorA = null)
     {
         if (!TieneValor(campo, obligatorio, out var valor))
         {
             return null;
         }
 
-        return LeerFecha(LeerTexto(valor))
-            ?? Error<DateOnly?>("date_type", ["body", campo], "Input should be a valid date");
+        if (LeerFecha(LeerTexto(valor)) is not { } fecha)
+        {
+            return Error<DateOnly?>("date_type", ["body", campo], "Input should be a valid date");
+        }
+
+        return fecha >= anteriorA
+            ? Error<DateOnly?>("date_past", ["body", campo], "Date should be in the past")
+            : fecha;
+    }
+
+    /// <summary>Fecha con hora en ISO 8601. Sin zona horaria se entiende UTC; sin hora, medianoche.</summary>
+    public DateTimeOffset? FechaHora(string campo)
+    {
+        if (!TieneValor(campo, obligatorio: false, out var valor))
+        {
+            return null;
+        }
+
+        return DateTimeOffset.TryParseExact(
+            LeerTexto(valor), FormatosFechaHora, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var fecha)
+                ? fecha
+                : Error<DateTimeOffset?>(
+                    "datetime_from_date_parsing", ["body", campo], "Input should be a valid datetime or date");
     }
 
     public T? Opcion<T>(string campo, bool obligatorio = false) where T : struct, Enum
@@ -163,9 +221,17 @@ public sealed class Entrada
             return null;
         }
 
+        return LeerOpcion<T>(["body", campo], LeerTexto(valor));
+    }
+
+    /// <summary>El valor ya leído de un campo, o null si no se envió.</summary>
+    public Campo<T>? Enviado<T>(string campo, T valor) => Tiene(campo) ? new Campo<T>(valor) : null;
+
+    private T? LeerOpcion<T>(object[] loc, string? texto) where T : struct, Enum
+    {
         // Compara nombres porque Enum.TryParse también acepta números.
         var nombres = Enum.GetNames<T>();
-        if (LeerTexto(valor) is { } texto && nombres.Contains(texto))
+        if (texto is not null && nombres.Contains(texto))
         {
             return Enum.Parse<T>(texto);
         }
@@ -173,7 +239,7 @@ public sealed class Entrada
         var opciones = nombres.Select(nombre => $"'{nombre}'").ToArray();
         return Error<T?>(
             "enum",
-            ["body", campo],
+            loc,
             $"Input should be {string.Join(", ", opciones[..^1])} or {opciones[^1]}");
     }
 
@@ -200,6 +266,11 @@ public sealed class Entrada
             throw new EntradaInvalidaException(_errores);
         }
     }
+
+    private string? LargoMaximo(object[] loc, string texto, int maximo) =>
+        texto.Length <= maximo
+            ? texto
+            : Error<string>("string_too_long", loc, $"String should have at most {maximo} {Caracteres(maximo)}");
 
     private bool TieneValor(string campo, bool obligatorio, out JsonElement valor)
     {

@@ -18,6 +18,9 @@ public static class Permiso
     public const string CatalogosCrear = "catalogos.crear";
     public const string CatalogosEditar = "catalogos.editar";
     public const string CatalogosBorrar = "catalogos.borrar";
+    public const string EmpleadosCrear = "empleados.crear";
+    public const string EmpleadosEditar = "empleados.editar";
+    public const string EmpleadosBorrar = "empleados.borrar";
     public const string JefesCrear = "jefes.crear";
     public const string JefesDarDeBaja = "jefes.dar_de_baja";
 }

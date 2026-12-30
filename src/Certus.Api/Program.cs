@@ -4,6 +4,7 @@ using Certus.Api.Core;
 using Certus.Api.Modules.Auditoria.Presentation;
 using Certus.Api.Modules.Auth.Presentation;
 using Certus.Api.Modules.Calendario.Presentation;
+using Certus.Api.Modules.Empleados.Presentation;
 using Certus.Api.Modules.Organizacion.Presentation;
 using Certus.Api.Modules.Perfiles.Presentation;
 using Certus.Api.Modules.Roles.Presentation;
@@ -15,6 +16,7 @@ var configuracion = Configuracion.Leer(builder.Configuration);
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<CertusDbContext>(opciones => opciones.UseSqlServer(configuracion.CadenaConexion));
+builder.Services.AddScoped<ITransacciones, Transacciones>();
 builder.Services.ConfigureHttpJsonOptions(opciones =>
 {
     opciones.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
@@ -28,6 +30,7 @@ builder.Services.AddAuditoria();
 builder.Services.AddCalendario();
 builder.Services.AddOrganizacion();
 builder.Services.AddPerfiles();
+builder.Services.AddEmpleados();
 builder.Services.AddHttpForwarder();
 builder.Services.AddDocumentacion();
 
@@ -62,6 +65,11 @@ if (configuracion.ModulosActivos.Contains(Configuracion.Organizacion))
 if (configuracion.ModulosActivos.Contains(Configuracion.Perfiles))
 {
     app.MapPerfiles();
+}
+
+if (configuracion.ModulosActivos.Contains(Configuracion.Empleados))
+{
+    app.MapEmpleados();
 }
 
 app.MapReenvioAFastApi(configuracion.UrlFastApi);
