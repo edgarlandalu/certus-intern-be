@@ -20,7 +20,7 @@ public sealed class AutenticacionPorSesion(
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         // Las rutas públicas y las que se reenvían a FastAPI no consultan la sesión en C#.
-        if (Context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null || LeerToken() is not { } token)
+        if (Context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null || Request.Token() is not { } token)
         {
             return AuthenticateResult.NoResult();
         }
@@ -36,19 +36,20 @@ public sealed class AutenticacionPorSesion(
         Response.Headers.WWWAuthenticate = Esquema;
         return Response.WriteAsJsonAsync(new RespuestaError("Not authenticated"));
     }
-
-    private string? LeerToken()
-    {
-        var partes = Request.Headers.Authorization.ToString().Split(' ', 2);
-        return partes is [var esquema, { Length: > 0 } token]
-            && esquema.Equals(Esquema, StringComparison.OrdinalIgnoreCase)
-                ? token
-                : null;
-    }
 }
 
 public static class ModuloAuth
 {
+    /// <returns>null si la petición no trae un token Bearer.</returns>
+    public static string? Token(this HttpRequest peticion)
+    {
+        var partes = peticion.Headers.Authorization.ToString().Split(' ', 2);
+        return partes is [var esquema, { Length: > 0 } token]
+            && esquema.Equals("Bearer", StringComparison.OrdinalIgnoreCase)
+                ? token
+                : null;
+    }
+
     /// <summary>Id de quien hace la petición, en una ruta que exige sesión.</summary>
     public static Guid IdUsuario(this ClaimsPrincipal usuario) =>
         Guid.Parse(usuario.FindFirstValue(ClaimTypes.NameIdentifier)!);

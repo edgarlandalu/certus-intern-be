@@ -13,6 +13,9 @@ public sealed class UsuarioModel
 
     /// <summary>Null si la cuenta aún no puede entrar.</summary>
     public string? PasswordHash { get; init; }
+
+    /// <summary>true si la contraseña la definió RH y la persona aún no la cambia.</summary>
+    public bool? UsuarioNuevo { get; init; }
 }
 
 public sealed class UsuarioConfiguration : IEntityTypeConfiguration<UsuarioModel>
@@ -25,5 +28,6 @@ public sealed class UsuarioConfiguration : IEntityTypeConfiguration<UsuarioModel
         tabla.Property(u => u.Estatus).HasColumnName("estatus").HasMaxLength(1).IsUnicode(false);
         tabla.Property(u => u.IdEmpleado).HasColumnName("id_empleado");
         tabla.Property(u => u.PasswordHash).HasColumnName("password").HasMaxLength(255).IsUnicode(false);
+        tabla.Property(u => u.UsuarioNuevo).HasColumnName("usuarioNuevo");
     }
 }

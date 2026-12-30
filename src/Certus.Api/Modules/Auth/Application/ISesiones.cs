@@ -9,3 +9,18 @@ public interface ISesiones
 
     Task Borrar(string hashToken, CancellationToken cancelacion);
 }
+
+public interface IAperturaDeSesiones
+{
+    Task Crear(
+        string hashToken, Guid idUsuario, DateTimeOffset creacion, DateTimeOffset vencimiento, CancellationToken cancelacion);
+
+    /// <summary>Borra las de todos, para que la tabla no crezca sin fin.</summary>
+    Task BorrarVencidas(DateTimeOffset ahora, CancellationToken cancelacion);
+}
+
+public interface ICierreDeSesiones
+{
+    /// <param name="excepto">Hash del token de la sesión que sigue abierta.</param>
+    Task BorrarDeUsuario(Guid idUsuario, string? excepto, CancellationToken cancelacion);
+}

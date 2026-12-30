@@ -20,7 +20,7 @@ public static class Permiso
     public const string JefesDarDeBaja = "jefes.dar_de_baja";
 
     // Ningún endpoint de C# lo exige todavía.
-    private const string AccesosAdministrar = "accesos.administrar";
+    public const string AccesosAdministrar = "accesos.administrar";
     private const string VacacionesAprobar = "vacaciones.aprobar";
 
     /// <summary>En el orden de Python, que es el del mensaje de error.</summary>

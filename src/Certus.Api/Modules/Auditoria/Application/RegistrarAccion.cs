@@ -13,14 +13,14 @@ public interface IRegistrosAuditoria
 public sealed class RegistrarAccion(IRegistrosAuditoria registros, TimeProvider reloj)
 {
     public Task Ejecutar(
-        string accion, Guid? registro, string[] campos, Guid idAutor, string? ip, CancellationToken cancelacion) =>
+        string accion, string? registro, string[] campos, Guid? idAutor, string? ip, CancellationToken cancelacion) =>
         registros.Crear(
             new RegistroAuditoria(
                 Guid.NewGuid(),
                 reloj.GetUtcNow(),
                 accion,
                 idAutor,
-                registro?.ToString(),
+                registro,
                 [.. campos.Order(StringComparer.Ordinal)],
                 ip),
             cancelacion);

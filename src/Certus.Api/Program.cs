@@ -34,6 +34,7 @@ builder.Services.AddPerfiles();
 builder.Services.AddEmpleados();
 builder.Services.AddUsuarios();
 builder.Services.AddRoles();
+builder.Services.AddAuth();
 builder.Services.AddHttpForwarder();
 builder.Services.AddDocumentacion();
 
@@ -83,6 +84,11 @@ if (configuracion.ModulosActivos.Contains(Configuracion.Usuarios))
 if (configuracion.ModulosActivos.Contains(Configuracion.Roles))
 {
     app.MapRoles();
+}
+
+if (configuracion.ModulosActivos.Contains(Configuracion.Auth))
+{
+    app.MapAuth();
 }
 
 app.MapReenvioAFastApi(configuracion.UrlFastApi);

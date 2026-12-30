@@ -17,8 +17,9 @@ public sealed record Configuracion(
     public const string Empleados = "empleados";
     public const string Usuarios = "usuarios";
     public const string Roles = "roles";
+    public const string Auth = "auth";
 
-    private static readonly string[] Modulos = [Calendario, Organizacion, Perfiles, Empleados, Usuarios, Roles];
+    private static readonly string[] Modulos = [Calendario, Organizacion, Perfiles, Empleados, Usuarios, Roles, Auth];
 
     /// <summary>Si falta una variable obligatoria o es insegura, la API no arranca.</summary>
     public static Configuracion Leer(IConfiguration valores)

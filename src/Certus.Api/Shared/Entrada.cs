@@ -124,19 +124,32 @@ public sealed class Entrada
         }
 
         texto = recortar ? texto.Trim() : texto;
-
-        if (texto.Length < minimo)
-        {
-            return Error<string>(
-                "string_too_short", ["body", campo], $"String should have at least {minimo} {Caracteres(minimo)}");
-        }
-
-        return LargoMaximo(["body", campo], texto, maximo);
+        return texto.Length < minimo ? MuyCorto(campo, minimo) : LargoMaximo(["body", campo], texto, maximo);
     }
 
-    public string? Correo(string campo)
+    /// <summary>Se lee tal cual, con sus espacios, y cuenta caracteres completos: un emoji es uno, como en Python.</summary>
+    public string? Contrasena(string campo, int minimo)
     {
-        if (!TieneValor(campo, obligatorio: false, out var valor))
+        const int Maximo = 128;
+        if (!TieneValor(campo, obligatorio: true, out var valor))
+        {
+            return null;
+        }
+
+        if (LeerTexto(valor) is not { } texto)
+        {
+            return Error<string>("string_type", ["body", campo], "Input should be a valid string");
+        }
+
+        var largo = texto.EnumerateRunes().Count();
+        return largo < minimo ? MuyCorto(campo, minimo)
+            : largo > Maximo ? MuyLargo(["body", campo], Maximo)
+            : texto;
+    }
+
+    public string? Correo(string campo, bool obligatorio = false)
+    {
+        if (!TieneValor(campo, obligatorio, out var valor))
         {
             return null;
         }
@@ -285,15 +298,18 @@ public sealed class Entrada
         Validar();
         if (!noNulos.Concat(opcionales).Any(Tiene))
         {
-            throw Invalida(
-                "value_error", ["body"], "Value error, Debe proporcionar al menos un campo para actualizar");
+            throw CuerpoInvalido("Debe proporcionar al menos un campo para actualizar");
         }
 
         if (noNulos.FirstOrDefault(EsNulo) is { } campo)
         {
-            throw Invalida("value_error", ["body"], $"Value error, El campo {campo} no puede ser nulo");
+            throw CuerpoInvalido($"El campo {campo} no puede ser nulo");
         }
     }
+
+    /// <summary>Error de una regla que relaciona varios campos.</summary>
+    public static EntradaInvalidaException CuerpoInvalido(string mensaje) =>
+        Invalida("value_error", ["body"], $"Value error, {mensaje}");
 
     public void Validar()
     {
@@ -304,9 +320,13 @@ public sealed class Entrada
     }
 
     private string? LargoMaximo(object[] loc, string texto, int maximo) =>
-        texto.Length <= maximo
-            ? texto
-            : Error<string>("string_too_long", loc, $"String should have at most {maximo} {Caracteres(maximo)}");
+        texto.Length <= maximo ? texto : MuyLargo(loc, maximo);
+
+    private string? MuyCorto(string campo, int minimo) =>
+        Error<string>("string_too_short", ["body", campo], $"String should have at least {minimo} {Caracteres(minimo)}");
+
+    private string? MuyLargo(object[] loc, int maximo) =>
+        Error<string>("string_too_long", loc, $"String should have at most {maximo} {Caracteres(maximo)}");
 
     private bool TieneValor(string campo, bool obligatorio, out JsonElement valor)
     {

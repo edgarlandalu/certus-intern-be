@@ -9,8 +9,6 @@ namespace Certus.Api.Shared;
 /// </summary>
 public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where T : class, IRegistro
 {
-    private const int LlaveForanea = 547;
-
     protected DbSet<T> Tabla => db.Set<T>();
 
     public async Task<IReadOnlyList<T>> Listar(CancellationToken cancelacion) =>
@@ -51,7 +49,7 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
         {
             return await Tabla.Where(r => r.Id == id).ExecuteDeleteAsync(cancelacion) > 0;
         }
-        catch (SqlException error) when (error.Number == LlaveForanea && EnUso(id) is not null)
+        catch (SqlException error) when (error.EsDeReferencia() && EnUso(id) is not null)
         {
             throw EnUso(id)!;
         }
@@ -81,7 +79,7 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
 
     private Exception? Rechazo(SqlException error) =>
         error.EsDuplicado() ? Duplicado()
-        : error.Number == LlaveForanea ? ReferenciaInexistente()
+        : error.EsDeReferencia() ? ReferenciaInexistente()
         : null;
 }
 
@@ -89,7 +87,11 @@ public static class ErroresDeSql
 {
     private const int IndiceUnico = 2601;
     private const int RestriccionUnica = 2627;
+    private const int LlaveForanea = 547;
 
     /// <summary>La tabla ya tiene un registro con ese valor único.</summary>
     public static bool EsDuplicado(this SqlException error) => error.Number is IndiceUnico or RestriccionUnica;
+
+    /// <summary>El registro apunta a otro que no existe, u otros apuntan al que se borra.</summary>
+    public static bool EsDeReferencia(this SqlException error) => error.Number == LlaveForanea;
 }
