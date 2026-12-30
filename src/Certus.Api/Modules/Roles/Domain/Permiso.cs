@@ -18,9 +18,13 @@ public static class Permiso
     public const string CatalogosBorrar = "catalogos.borrar";
     public const string JefesCrear = "jefes.crear";
     public const string JefesDarDeBaja = "jefes.dar_de_baja";
-
-    // Ningún endpoint de C# lo exige todavía.
     public const string AccesosAdministrar = "accesos.administrar";
+    public const string VacacionesVerTodas = "vacaciones.ver_todas";
+    public const string VacacionesCancelarAprobadas = "vacaciones.cancelar_aprobadas";
+    public const string VacacionesAjustarSaldo = "vacaciones.ajustar_saldo";
+    public const string VacacionesAdministrarMotivos = "vacaciones.administrar_motivos";
+
+    // Ningún endpoint lo exige: quién aprueba lo decide el paso de la solicitud.
     private const string VacacionesAprobar = "vacaciones.aprobar";
 
     /// <summary>En el orden de Python, que es el del mensaje de error.</summary>
@@ -32,8 +36,8 @@ public static class Permiso
         AccesosAdministrar, RolesAdministrar,
         "catalogos.ver", "jefes.ver", CatalogosCrear, CatalogosEditar, CatalogosBorrar,
         JefesCrear, JefesDarDeBaja,
-        VacacionesAprobar, "vacaciones.ver_todas", "vacaciones.cancelar_aprobadas", "vacaciones.ajustar_saldo",
-        "vacaciones.administrar_motivos",
+        VacacionesAprobar, VacacionesVerTodas, VacacionesCancelarAprobadas, VacacionesAjustarSaldo,
+        VacacionesAdministrarMotivos,
     ];
 
     /// <summary>

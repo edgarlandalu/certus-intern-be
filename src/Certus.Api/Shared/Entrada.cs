@@ -64,6 +64,9 @@ public sealed class Entrada
         return LeerFecha(valor) ?? Error<DateOnly>("date_type", loc, "Input should be a valid date");
     }
 
+    public DateOnly? ParametroFechaOpcional(string nombre, string? valor) =>
+        valor is null ? null : ParametroFecha(nombre, valor);
+
     public Guid ParametroId(string nombre, string valor) =>
         Guid.TryParse(valor, out var id)
             ? id
@@ -79,19 +82,21 @@ public sealed class Entrada
 
     /// <summary>`limit`, sin el cual se devuelve todo, y `offset`.</summary>
     public Pagina ParametrosDePagina(string? limit, string? offset) => new(
-        ParametroEntero("limit", limit, minimo: 1, maximo: 100),
-        ParametroEntero("offset", offset, minimo: 0, maximo: 1_000_000) ?? 0);
+        ParametroEntero(["query", "limit"], limit, minimo: 1, maximo: 100),
+        ParametroEntero(["query", "offset"], offset, minimo: 0, maximo: 1_000_000) ?? 0);
 
     public string? ParametroBuscar(string? valor) => valor is null ? null : LargoMaximo(["query", "buscar"], valor, 100);
 
-    private int? ParametroEntero(string nombre, string? valor, int minimo, int maximo)
+    public int EnteroDeRuta(string nombre, string valor, int minimo, int maximo) =>
+        ParametroEntero(["path", nombre], valor, minimo, maximo) ?? 0;
+
+    private int? ParametroEntero(object[] loc, string? valor, int minimo, int maximo)
     {
         if (valor is null)
         {
             return null;
         }
 
-        object[] loc = ["query", nombre];
         return double.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numero)
             ? EnRango(loc, numero, minimo, maximo)
             : Error<int?>(
@@ -196,6 +201,28 @@ public sealed class Entrada
             ? (int)numero
             : Error<int?>(
                 "int_from_float", loc, "Input should be a valid integer, got a number with a fractional part");
+    }
+
+    /// <summary>Solo true o false de JSON.</summary>
+    public bool? Booleano(string campo, bool obligatorio = false)
+    {
+        if (!TieneValor(campo, obligatorio, out var valor))
+        {
+            return null;
+        }
+
+        return valor.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? valor.GetBoolean()
+            : Error<bool?>("bool_type", ["body", campo], "Input should be a valid boolean");
+    }
+
+    /// <summary>Rechaza los campos que no existen, para quien los envía creyendo que se guardan.</summary>
+    public void SoloCampos(params string[] conocidos)
+    {
+        foreach (var campo in _cuerpo.EnumerateObject().Select(campo => campo.Name).Except(conocidos))
+        {
+            Error<object>("extra_forbidden", ["body", campo], "Extra inputs are not permitted");
+        }
     }
 
     public Guid? Id(string campo, bool obligatorio = false)

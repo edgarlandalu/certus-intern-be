@@ -10,7 +10,7 @@ public sealed class Alcances(ResolverAlcance resolverAlcance) : IAlcances
     public async Task<AlcanceEmpleados> DeUsuario(Guid idUsuario, CancellationToken cancelacion)
     {
         var alcance = await resolverAlcance.Ejecutar(idUsuario, cancelacion);
-        return new AlcanceEmpleados(alcance.Rol == NombreRol.RH, alcance.IdEmpleado, alcance.DepartamentosACargo);
+        return new AlcanceEmpleados(alcance.Rol.Base == NombreRol.RH, alcance.IdEmpleado, alcance.DepartamentosACargo);
     }
 }
 

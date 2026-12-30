@@ -15,11 +15,8 @@ public sealed class Colaboradores(CertusDbContext db) : IColaboradores
             .ToListAsync(cancelacion);
 
         return empleados
-            .Select(e => new Colaborador(NombreCompleto(e.Nombre, e.Paterno, e.Materno), e.Nacimiento))
+            .Select(e => new Colaborador(Empleado.NombreCompleto(e.Nombre, e.Paterno, e.Materno), e.Nacimiento))
             .Where(c => c.Nombre.Length > 0)
             .ToList();
     }
-
-    private static string NombreCompleto(params string?[] partes) =>
-        string.Join(' ', partes.Where(parte => !string.IsNullOrEmpty(parte)));
 }

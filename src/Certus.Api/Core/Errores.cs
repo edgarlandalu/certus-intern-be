@@ -5,6 +5,7 @@ using Certus.Api.Modules.Organizacion.Domain;
 using Certus.Api.Modules.Perfiles.Domain;
 using Certus.Api.Modules.Roles.Domain;
 using Certus.Api.Modules.Usuarios.Domain;
+using Certus.Api.Modules.Vacaciones.Domain;
 using Certus.Api.Shared;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -44,7 +45,8 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
     {
         TokenInvalidoException or CredencialesInvalidasException => 401,
         AccesoDenegadoException or CambioReservadoException or EmpleadoFueraDeAlcanceException
-            or ContrasenaIncorrectaException => 403,
+            or ContrasenaIncorrectaException
+            or AccionNoPermitidaException => 403,
         FechaCalendarioNoEncontradaException
             or DepartamentoNoEncontradoException
             or PuestoNoEncontradoException
@@ -58,7 +60,10 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or RolNoAsignadoException
             or EmpleadoSinRegistroException
             or CuentaInexistenteException
-            or EmpleadoInexistenteException => 404,
+            or EmpleadoInexistenteException
+            or SolicitudNoEncontradaException
+            or MotivoNoEncontradoException
+            or SolicitanteNoEncontradoException => 404,
         NombreRegistradoException
             or JefaturaRepetidaException
             or CatalogoEnUsoException
@@ -72,7 +77,12 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or RolEnUsoException
             or UltimoRhException
             or CuentaExistenteException
-            or EmpleadoInactivoException => 409,
+            or EmpleadoInactivoException
+            or LimitePermisoException
+            or MotivoRepetidoException
+            or SaldoInsuficienteException
+            or SolicitudEncimadaException
+            or SolicitudNoDisponibleException => 409,
         EntradaInvalidaException
             or FechaCalendarioInvalidaException
             or PerfilReferenciaInexistenteException
@@ -80,7 +90,9 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or RolBaseInvalidoException
             or PermisosInvalidosException
             or EmpleadoSinCorreoException
-            or CorreoInvalidoException => 422,
+            or CorreoInvalidoException
+            or DatosIncompletosException
+            or VacacionesInvalidasException => 422,
         DemasiadosIntentosException => 429,
         BadHttpRequestException error => error.StatusCode, // por ejemplo, 413 si el cuerpo es demasiado grande
         _ => null,

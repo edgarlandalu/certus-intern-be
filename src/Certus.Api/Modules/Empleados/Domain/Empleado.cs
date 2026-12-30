@@ -45,4 +45,7 @@ public sealed record Empleado : IRegistro
     public string? EnvioBajaSap { get; init; }
     public DateTimeOffset? FechaEnvioBajaSap { get; init; }
     public string? RespuestaBajaSap { get; init; }
+
+    public static string NombreCompleto(string? nombre, string? paterno, string? materno) =>
+        string.Join(' ', new[] { nombre, paterno, materno }.Where(parte => !string.IsNullOrEmpty(parte)));
 }

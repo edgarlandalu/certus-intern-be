@@ -26,9 +26,8 @@ cuentas de prueba están en el README de ese proyecto.
 
 | Módulo | Lo atiende | Código en C# |
 |---|---|---|
-| `calendario`, `organizacion`, `perfiles`, `empleados`, `usuarios`, `roles`, `auth` | C# | Completo |
-| `auditoria` | FastAPI | Parcial: solo registra las acciones de accesos, contraseñas, jefaturas, empleados, cuentas y roles |
-| `vacaciones` | FastAPI | Sin empezar |
+| `calendario`, `organizacion`, `perfiles`, `empleados`, `usuarios`, `roles`, `auth`, `vacaciones` | C# | Completo |
+| `auditoria` | C# | Completo: cada módulo registra sus acciones; no tiene endpoints |
 
 `MODULOS_ACTIVOS` indica qué atiende C#. Para devolver un módulo a FastAPI, agrega a `.env` la lista sin él,
 como `MODULOS_ACTIVOS=calendario`, y ejecuta `docker compose up -d api`.

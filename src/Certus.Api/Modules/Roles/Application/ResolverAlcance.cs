@@ -28,6 +28,6 @@ public sealed class ResolverAlcance(IRoles roles, IOrganigrama organigrama)
             departamentos.UnionWith(await organigrama.DepartamentosQueRespondenA([.. departamentos], cancelacion));
         }
 
-        return new Alcance(rol.Base, idEmpleado, departamentos);
+        return new Alcance(rol, idEmpleado, departamentos);
     }
 }

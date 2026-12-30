@@ -75,8 +75,8 @@ no permite referencias circulares entre proyectos.
 
 ### Avance (2026-12-30)
 
-- **Fase 0:** los contratos de `calendario`, `organizacion`, `perfiles`, `empleados`, `usuarios`, `roles` y `auth`
-  corren contra ambos backends; el de los demás módulos se escribe en su fase.
+- **Fase 0:** los contratos de `calendario`, `organizacion`, `perfiles`, `empleados`, `usuarios`, `roles`, `auth` y
+  `vacaciones` corren contra ambos backends.
 - **Fase 1:** completa, salvo los modelos de EF, que se agregan con el módulo que los usa.
 - **Fase 2:** completa: sesión, permisos, alcance por rol y auditoría de los módulos activos.
 - **Fase 3:** `calendario` activo en desarrollo y pasa el contrato. Desde el frontend funciona la lectura; falta crear,
@@ -89,7 +89,10 @@ no permite referencias circulares entre proyectos.
 - **Fase 8:** `roles` activo en desarrollo; pasa el contrato y las pruebas de concurrencia. Falta probarlo desde el
   frontend.
 - **Fase 9:** `auth` activo en desarrollo, con `/empleados/{id}/acceso`; pasa el contrato y las pruebas de concurrencia, y
-  entra una cuenta con hash antiguo. Falta probarlo desde el frontend.
+  entra una cuenta con hash antiguo. Desde el frontend funcionan entrar y salir; faltan cambiar y restablecer una
+  contraseña, dar acceso y el bloqueo por intentos.
+- **Fase 10:** `vacaciones` activo en desarrollo; pasa el contrato y las pruebas de concurrencia. Falta probarlo desde el
+  frontend.
 
 ## Contrato que no debe cambiar
 
@@ -118,6 +121,9 @@ no permite referencias circulares entre proyectos.
 - **Auth:** C# abre la sesión solo si la contraseña sigue siendo la que verificó; en Python, la de quien entra mientras RH
   la restablece puede quedar abierta. `POST /auth/login/token` no se porta: solo lo usa la documentación de FastAPI, que lo
   atiende hasta la fase 11.
+- **Vacaciones:** C# bloquea al empleado también al cancelar. Python no, así que cancelar mientras se solicita o se ajusta
+  el saldo de esa persona puede responder 500, sin guardar nada. C# solo acepta `true` o `false` en los campos booleanos;
+  Python convierte textos y números.
 
 ## Reglas durante la convivencia
 

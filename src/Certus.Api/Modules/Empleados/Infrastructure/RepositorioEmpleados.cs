@@ -50,7 +50,7 @@ public sealed class RepositorioEmpleados(CertusDbContext db) : Repositorio<Emple
         return await base.Borrar(id, cancelacion);
     }
 
-    // SQL directo: las tablas de vacaciones no tienen modelo en C# hasta la fase 10.
+    // SQL directo: revisa en una sola consulta tablas que son de otros módulos.
     public async Task<bool> TieneHistorial(Guid id, CancellationToken cancelacion) =>
         await _db.Database.SqlQuery<int>($"""
             SELECT CASE WHEN EXISTS (SELECT 1 FROM solicitudes_vacaciones WHERE id_empleado = {id})
