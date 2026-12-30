@@ -56,6 +56,11 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             return false;
         }
 
+        if (excepcion is ContrasenaRepetidaException) // El contrato la informa como error del cuerpo.
+        {
+            excepcion = Entrada.CuerpoInvalido(excepcion.Message);
+        }
+
         contexto.Response.StatusCode = estatus;
         await (excepcion is EntradaInvalidaException entrada
             ? contexto.Response.WriteAsJsonAsync(new RespuestaEntradaInvalida(entrada.Errores), cancelacion)
@@ -113,6 +118,7 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or PermisosInvalidosException
             or EmpleadoSinCorreoException
             or CorreoInvalidoException
+            or ContrasenaRepetidaException
             or DatosIncompletosException
             or VacacionesInvalidasException => 422,
         DemasiadosIntentosException => 429,

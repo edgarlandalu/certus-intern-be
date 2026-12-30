@@ -22,11 +22,7 @@ public static class CalendarioEndpoints
 
     public static void MapCalendario(this WebApplication app)
     {
-        var calendario = app.MapGroup("/api/v1/calendario")
-            .WithTags("Calendario")
-            .WithMetadata(
-                new ProducesResponseTypeMetadata(401, typeof(RespuestaError), ["application/json"]),
-                new ProducesResponseTypeMetadata(422, typeof(RespuestaEntradaInvalida), ["application/json"]));
+        var calendario = app.MapRecurso("/api/v1/calendario", "Calendario");
 
         calendario.MapGet("/", async (
                 string? desde, string? hasta, ConsultarCalendario consultar, CancellationToken cancelacion) =>
@@ -45,35 +41,33 @@ public static class CalendarioEndpoints
         calendario.MapPost("/", async (HttpRequest peticion, CrearFecha crear, CancellationToken cancelacion) =>
                 Results.Json(
                     await crear.Ejecutar(await CalendarioEntrada.LeerDatos(peticion, cancelacion), cancelacion),
-                    statusCode: StatusCodes.Status201Created))
+                    statusCode: 201))
             .RequierePermiso(Permiso.CalendarioCrear)
             .WithSummary("Agregar un descanso o evento (solo RH)")
             .DocumentaCuerpo<DatosFecha>()
-            .Produces<FechaCalendarioDto>(StatusCodes.Status201Created)
-            .Produces<RespuestaError>(StatusCodes.Status403Forbidden);
+            .Produces<FechaCalendarioDto>(201)
+            .ProducesErrores(403);
 
         calendario.MapPatch("/{id_fecha}", async (
                 string id_fecha, HttpRequest peticion, EditarFecha editar, CancellationToken cancelacion) =>
             {
-                var id = CalendarioEntrada.LeerId(id_fecha);
+                var id = Entrada.IdDeRuta("id_fecha", id_fecha);
                 return await editar.Ejecutar(id, await CalendarioEntrada.LeerCambios(peticion, cancelacion), cancelacion);
             })
             .RequierePermiso(Permiso.CalendarioEditar)
             .WithSummary("Editar una fecha agregada por RH (solo RH)")
             .DocumentaCuerpo<EditarFechaRequest>()
-            .Produces<RespuestaError>(StatusCodes.Status403Forbidden)
-            .Produces<RespuestaError>(StatusCodes.Status404NotFound);
+            .ProducesErrores(403, 404);
 
         calendario.MapDelete("/{id_fecha}", async (
                 string id_fecha, BorrarFecha borrar, CancellationToken cancelacion) =>
             {
-                await borrar.Ejecutar(CalendarioEntrada.LeerId(id_fecha), cancelacion);
+                await borrar.Ejecutar(Entrada.IdDeRuta("id_fecha", id_fecha), cancelacion);
                 return Results.NoContent();
             })
             .RequierePermiso(Permiso.CalendarioBorrar)
             .WithSummary("Borrar una fecha agregada por RH (solo RH)")
-            .Produces(StatusCodes.Status204NoContent)
-            .Produces<RespuestaError>(StatusCodes.Status403Forbidden)
-            .Produces<RespuestaError>(StatusCodes.Status404NotFound);
+            .Produces(204)
+            .ProducesErrores(403, 404);
     }
 }

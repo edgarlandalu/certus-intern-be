@@ -9,6 +9,7 @@ namespace Certus.Api.Modules.Auth.Domain;
 /// </summary>
 public static class Contrasena
 {
+    public const int MinimoCaracteres = 8;
     public const int Iteraciones = 600_000; // Mínimo de OWASP.
     private const int IteracionesSinGuardar = 100_000;
 

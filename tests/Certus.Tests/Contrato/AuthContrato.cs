@@ -250,6 +250,11 @@ public sealed class AuthContrato
         await Campo(rh, "PUT", "auth/usuarios/abc/password", Json(new { password = Inicial }), "path.id_usuario");
         await Campo(rh, "POST", "empleados/abc/acceso", Json(new { password = Inicial }), "path.id_empleado");
 
+        // Con Expect, el rechazo llega antes de enviar el cuerpo y no corta la conexión a la mitad.
+        anonimo.DefaultRequestHeaders.ExpectContinue = true;
+        var enorme = Json(new { email = "ana@certus.mx", password = new string('x', 1024 * 1024) });
+        Assert.Equal(413, (int)(await anonimo.Enviar("POST", "auth/login", enorme)).StatusCode);
+
         static async Task Campo(HttpClient cliente, string metodo, string ruta, string cuerpo, params string[] campos) =>
             Assert.Equal(campos, Campos(await cliente.Enviar(metodo, ruta, cuerpo).Espera(422)));
     }

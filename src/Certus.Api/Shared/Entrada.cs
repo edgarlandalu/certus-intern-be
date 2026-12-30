@@ -17,6 +17,7 @@ public sealed class EntradaInvalidaException(IReadOnlyList<ErrorDeEntrada> error
 public sealed class Entrada
 {
     public const int MaximoContrasena = 128;
+    public const int MaximoBytesDelCuerpo = 1024 * 1024;
 
     private const string FormatoFecha = "yyyy-MM-dd";
 
@@ -120,14 +121,9 @@ public sealed class Entrada
     public string? Texto(
         string campo, int maximo, int minimo = 0, bool obligatorio = false, bool recortar = true)
     {
-        if (!TieneValor(campo, obligatorio, out var valor))
+        if (TextoEnviado(campo, obligatorio) is not { } texto)
         {
             return null;
-        }
-
-        if (LeerTexto(valor) is not { } texto)
-        {
-            return Error<string>("string_type", ["body", campo], "Input should be a valid string");
         }
 
         texto = recortar ? texto.Trim() : texto;
@@ -137,14 +133,9 @@ public sealed class Entrada
     /// <summary>Se lee tal cual, con sus espacios, y cuenta caracteres completos: un emoji es uno, como en Python.</summary>
     public string? Contrasena(string campo, int minimo)
     {
-        if (!TieneValor(campo, obligatorio: true, out var valor))
+        if (TextoEnviado(campo, obligatorio: true) is not { } texto)
         {
             return null;
-        }
-
-        if (LeerTexto(valor) is not { } texto)
-        {
-            return Error<string>("string_type", ["body", campo], "Input should be a valid string");
         }
 
         var largo = texto.EnumerateRunes().Count();
@@ -155,14 +146,9 @@ public sealed class Entrada
 
     public string? Correo(string campo, bool obligatorio = false)
     {
-        if (!TieneValor(campo, obligatorio, out var valor))
+        if (TextoEnviado(campo, obligatorio) is not { } texto)
         {
             return null;
-        }
-
-        if (LeerTexto(valor) is not { } texto)
-        {
-            return Error<string>("string_type", ["body", campo], "Input should be a valid string");
         }
 
         return Shared.Correo.Normalizar(texto)
@@ -346,6 +332,12 @@ public sealed class Entrada
             throw new EntradaInvalidaException(_errores);
         }
     }
+
+    /// <returns>null si no trae valor o si no es un texto, que queda como error.</returns>
+    private string? TextoEnviado(string campo, bool obligatorio) =>
+        !TieneValor(campo, obligatorio, out var valor)
+            ? null
+            : LeerTexto(valor) ?? Error<string>("string_type", ["body", campo], "Input should be a valid string");
 
     private string? LargoMaximo(object[] loc, string texto, int maximo) =>
         texto.Length <= maximo ? texto : MuyLargo(loc, maximo);

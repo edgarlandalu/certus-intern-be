@@ -46,11 +46,16 @@ Una sola aplicación y un solo proyecto, organizado en módulos por dominio:
 ├── global.json                    # versión del SDK
 ├── compose.yaml                   # solo desarrollo
 ├── .env.example
+├── .config/                       # herramienta de migraciones de EF
+├── .devcontainer/
+├── .github/workflows/             # CI
 ├── docs/
+├── scripts/                       # SQL para adoptar una base existente
 ├── src/Certus.Api/
 │   ├── Program.cs
+│   ├── Comandos/              # migrar, crear-primer-rh y sembrar-prueba
 │   ├── Core/                  # configuración, errores
-│   ├── Shared/                # DbContext, paginación, FechaLocal, PATCH
+│   ├── Shared/                # DbContext, paginación, FechaLocal, PATCH, migraciones
 │   └── Modules/<Modulo>/
 │       ├── Domain/            # entidades, value objects, reglas, excepciones, interfaces de repositorio
 │       ├── Application/       # casos de uso, DTOs, puertos
@@ -91,7 +96,8 @@ El compilador no las vigila, porque todo vive en un proyecto. Revisa los `using`
 El **permiso** (`seccion.accion`) dice qué se puede hacer; el **rol base y las jefaturas** definen el **alcance**, sobre quién.
 
 - **Cerrado por defecto:** la API exige sesión en todas las rutas propias (`FallbackPolicy`). Las públicas se marcan una por
-  una con `AllowAnonymous`: `/health`, `/health/ready` y `/auth/login`.
+  una con `AllowAnonymous`: `/health`, `/health/ready`, `/auth/login` y `/auth/logout`, para salir también con una
+  sesión vencida.
 - **Permiso y alcance:** cada endpoint declara los que indica `docs/modulos.md`. El alcance se aplica en la consulta o el caso de
   uso, no solo en la respuesta.
 - **Pruebas de acceso:** cada endpoint cubre 401 sin sesión, 403 sin permiso y el alcance de cada rol.

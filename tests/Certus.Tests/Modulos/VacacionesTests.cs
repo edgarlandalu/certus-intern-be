@@ -81,9 +81,4 @@ public sealed class VacacionesTests
         Assert.False(direccion.PuedeResolver(GERENTE, Guid.NewGuid(), Soporte, encargados));
         Assert.Equal([GERENCIA_GENERAL], RutaDeAprobacion.Definir(RolBase.RH, false, new HashSet<RolBase>()));
     }
-
-    private sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => ahora;
-    }
 }

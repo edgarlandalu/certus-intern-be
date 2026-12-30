@@ -2,7 +2,6 @@ using Certus.Api.Modules.Auditoria.Application;
 using Certus.Api.Modules.Auditoria.Domain;
 using Certus.Api.Modules.Auth.Application;
 using Certus.Api.Modules.Auth.Domain;
-using Certus.Api.Modules.Auth.Presentation;
 using Certus.Api.Modules.Empleados.Application;
 using Certus.Api.Modules.Empleados.Domain;
 using Certus.Api.Modules.Roles.Application;
@@ -36,10 +35,10 @@ public sealed class CrearPrimerRh(
 
     private static void ExigirValidos(DatosPrimerRh datos)
     {
-        if (datos.Contrasena.EnumerateRunes().Count() is < AuthEntrada.MinimoContrasena or > Entrada.MaximoContrasena)
+        if (datos.Contrasena.EnumerateRunes().Count() is < Contrasena.MinimoCaracteres or > Entrada.MaximoContrasena)
         {
             throw new ComandoFallidoException(
-                $"La contraseña debe tener de {AuthEntrada.MinimoContrasena} a {Entrada.MaximoContrasena} caracteres");
+                $"La contraseña debe tener de {Contrasena.MinimoCaracteres} a {Entrada.MaximoContrasena} caracteres");
         }
 
         if (datos.Nombre.Length is 0 or > MaximoNombre || datos.Paterno.Length is 0 or > MaximoNombre)

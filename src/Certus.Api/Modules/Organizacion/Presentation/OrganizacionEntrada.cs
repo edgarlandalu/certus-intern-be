@@ -30,7 +30,7 @@ public static class OrganizacionEntrada
         var nombre = Nombre(entrada);
         var descripcion = Descripcion(entrada);
         entrada.ValidarCambios(noNulos: ["nombre"], opcionales: ["descripcion"]);
-        return new CambiosDepartamento(nombre, DescripcionEnviada(entrada, descripcion));
+        return new CambiosDepartamento(nombre, entrada.Enviado("descripcion", descripcion));
     }
 
     public static async Task<DatosPuesto> LeerPuesto(HttpRequest peticion, CancellationToken cancelacion)
@@ -50,7 +50,7 @@ public static class OrganizacionEntrada
         var nivel = entrada.Entero("nivel", minimo: 1, MaximoNivel);
         var descripcion = Descripcion(entrada);
         entrada.ValidarCambios(noNulos: ["nombre", "nivel"], opcionales: ["descripcion"]);
-        return new CambiosPuesto(nombre, nivel, DescripcionEnviada(entrada, descripcion));
+        return new CambiosPuesto(nombre, nivel, entrada.Enviado("descripcion", descripcion));
     }
 
     /// <summary>Sirve para crear y para editar: el nombre es lo único que se envía.</summary>
@@ -77,7 +77,4 @@ public static class OrganizacionEntrada
         entrada.Texto("nombre", MaximoNombre, minimo: 1, obligatorio);
 
     private static string? Descripcion(Entrada entrada) => entrada.Texto("descripcion", MaximoDescripcion);
-
-    private static Campo<string?>? DescripcionEnviada(Entrada entrada, string? descripcion) =>
-        entrada.Tiene("descripcion") ? new Campo<string?>(descripcion) : null;
 }

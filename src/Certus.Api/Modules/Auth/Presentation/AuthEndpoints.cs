@@ -23,6 +23,7 @@ public static class AuthEndpoints
         servicios.AddScoped<IIntentosDeEntrar, IntentosDeEntrar>();
         servicios.AddScoped<IEmpleadosParaAcceso, EmpleadosParaAcceso>();
         servicios.AddScoped<Entrar>();
+        servicios.AddScoped<Salir>();
         servicios.AddScoped<CambiarMiContrasena>();
         servicios.AddScoped<RestablecerContrasena>();
         servicios.AddScoped<DarAcceso>();
@@ -66,14 +67,14 @@ public static class AuthEndpoints
             .WithSummary("Quién inició la sesión");
 
         // Pública para que también se pueda salir con una sesión vencida.
-        auth.MapPost("/logout", async (HttpRequest peticion, ISesiones sesiones, CancellationToken cancelacion) =>
+        auth.MapPost("/logout", async (HttpRequest peticion, Salir salir, CancellationToken cancelacion) =>
             {
                 if (peticion.Token() is not { } token)
                 {
                     return Results.Challenge();
                 }
 
-                await sesiones.Borrar(TokenDeSesion.Hash(token), cancelacion);
+                await salir.Ejecutar(token, cancelacion);
                 return Results.NoContent();
             })
             .AllowAnonymous()

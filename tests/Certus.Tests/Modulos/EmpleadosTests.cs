@@ -1,6 +1,9 @@
+using System.Text;
 using Certus.Api.Modules.Empleados.Application;
 using Certus.Api.Modules.Empleados.Domain;
+using Certus.Api.Modules.Empleados.Presentation;
 using Certus.Api.Shared;
+using Microsoft.AspNetCore.Http;
 using Xunit;
 
 namespace Certus.Tests.Modulos;
@@ -18,6 +21,22 @@ public sealed class EmpleadosTests
 
     public EmpleadosTests() =>
         _administrar = new AdministrarEmpleados(_empleados, new HayOtraDeRh(), new SinTransaccion(), TimeProvider.System);
+
+    /// <summary>A las 19:00 del 4 de enero en Tijuana ya es día 5 en UTC.</summary>
+    [Theory]
+    [InlineData("2027-01-03", true)]
+    [InlineData("2027-01-04", false)]
+    public async Task La_fecha_de_nacimiento_es_anterior_a_hoy_en_Tijuana(string nacimiento, bool valida)
+    {
+        var peticion = new DefaultHttpContext().Request;
+        peticion.Body = new MemoryStream(Encoding.UTF8.GetBytes($$"""{"fecha_nacimiento":"{{nacimiento}}"}"""));
+        var reloj = new RelojFijo(DateTimeOffset.Parse("2027-01-05T03:00:00Z"));
+
+        var error = await Record.ExceptionAsync(() => EmpleadosEntrada.LeerAlta(peticion, reloj, Cancelacion));
+
+        Assert.Equal(valida, error is null);
+        Assert.True(valida || error is EntradaInvalidaException);
+    }
 
     [Fact]
     public async Task Un_gerente_solo_modifica_a_otros_de_su_area()

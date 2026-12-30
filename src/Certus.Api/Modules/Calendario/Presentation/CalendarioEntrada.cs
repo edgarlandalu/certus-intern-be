@@ -32,15 +32,6 @@ public static class CalendarioEntrada
         var tipo = entrada.Opcion<TipoFecha>("tipo");
         var descripcion = entrada.Texto("descripcion", MaximoDescripcion);
         entrada.ValidarCambios(noNulos: ["titulo", "fecha", "tipo"], opcionales: ["descripcion"]);
-        return new CambiosFecha(
-            titulo, fecha, tipo, entrada.Tiene("descripcion") ? new Campo<string?>(descripcion) : null);
-    }
-
-    public static Guid LeerId(string valor)
-    {
-        var entrada = Entrada.DeParametros();
-        var id = entrada.ParametroId("id_fecha", valor);
-        entrada.Validar();
-        return id;
+        return new CambiosFecha(titulo, fecha, tipo, entrada.Enviado("descripcion", descripcion));
     }
 }

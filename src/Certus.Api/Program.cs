@@ -17,6 +17,9 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 var configuracion = Configuracion.Leer(builder.Configuration);
 
+// El mismo límite que el proxy: el cuerpo se lee completo en memoria, también antes de iniciar sesión.
+builder.WebHost.ConfigureKestrel(opciones => opciones.Limits.MaxRequestBodySize = Entrada.MaximoBytesDelCuerpo);
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<CertusDbContext>(opciones => opciones.UseSqlServer(configuracion.CadenaConexion));
 builder.Services.AddScoped<ITransacciones, Transacciones>();

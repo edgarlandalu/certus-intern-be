@@ -95,7 +95,7 @@ public static class EmpleadosEndpoints
                 CancellationToken cancelacion) =>
             {
                 var alcance = await alcanceActual.Obtener(cancelacion);
-                var (datos, enviados) = await EmpleadosEntrada.LeerAlta(peticion, Hoy(reloj), cancelacion);
+                var (datos, enviados) = await EmpleadosEntrada.LeerAlta(peticion, reloj, cancelacion);
                 var empleado = await administrar.Crear(datos, alcance, cancelacion);
                 await auditar.Registrar(Accion.EmpleadoCrear, empleado.Id, enviados);
                 return Results.Json(empleado, statusCode: 201);
@@ -117,7 +117,7 @@ public static class EmpleadosEndpoints
             {
                 var alcance = await alcanceActual.Obtener(cancelacion);
                 var id = Entrada.IdDeRuta("id_empleado", id_empleado);
-                var (cambios, enviados) = await EmpleadosEntrada.LeerCambios(peticion, Hoy(reloj), cancelacion);
+                var (cambios, enviados) = await EmpleadosEntrada.LeerCambios(peticion, reloj, cancelacion);
                 var empleado = await administrar.Editar(id, cambios, alcance, cancelacion);
                 await auditar.Registrar(Accion.EmpleadoEditar, id, enviados);
                 return empleado;
@@ -145,7 +145,4 @@ public static class EmpleadosEndpoints
             .Produces(204)
             .ProducesErrores(403, 404, 409);
     }
-
-    // En UTC, como lo compara Python en su contenedor.
-    private static DateOnly Hoy(TimeProvider reloj) => DateOnly.FromDateTime(reloj.GetUtcNow().UtcDateTime);
 }

@@ -9,6 +9,8 @@ public sealed class DemasiadosIntentosException() : Exception(
 /// <summary>Responde 403 y no 401, porque la sesión sigue vigente.</summary>
 public sealed class ContrasenaIncorrectaException() : Exception("La contraseña actual no es correcta");
 
+public sealed class ContrasenaRepetidaException() : Exception("La contraseña nueva debe ser distinta de la actual");
+
 public sealed class CuentaInexistenteException(Guid idUsuario) : Exception($"Usuario con id {idUsuario} no encontrado");
 
 public sealed class CuentaExistenteException(string mensaje) : Exception(mensaje);

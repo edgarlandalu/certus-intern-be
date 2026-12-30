@@ -1,3 +1,4 @@
+using Certus.Api.Modules.Auth.Domain;
 using Certus.Api.Shared;
 
 namespace Certus.Api.Modules.Auth.Presentation;
@@ -16,8 +17,6 @@ public sealed record UsuarioActualResponse(Guid IdUsuario);
 
 public static class AuthEntrada
 {
-    public const int MinimoContrasena = 8;
-
     public static async Task<LoginRequest> LeerLogin(HttpRequest peticion, CancellationToken cancelacion)
     {
         var entrada = await Entrada.DelCuerpo(peticion, cancelacion);
@@ -30,7 +29,7 @@ public static class AuthEntrada
     public static async Task<string> LeerContrasena(HttpRequest peticion, CancellationToken cancelacion)
     {
         var entrada = await Entrada.DelCuerpo(peticion, cancelacion);
-        var contrasena = entrada.Contrasena("password", MinimoContrasena);
+        var contrasena = entrada.Contrasena("password", Contrasena.MinimoCaracteres);
         entrada.Validar();
         return contrasena!;
     }
@@ -39,18 +38,16 @@ public static class AuthEntrada
     {
         var entrada = await Entrada.DelCuerpo(peticion, cancelacion);
         var actual = entrada.Contrasena("password_actual", minimo: 1);
-        var nueva = entrada.Contrasena("password_nueva", MinimoContrasena);
+        var nueva = entrada.Contrasena("password_nueva", Contrasena.MinimoCaracteres);
         entrada.Validar();
-        return nueva == actual
-            ? throw Entrada.CuerpoInvalido("La contraseña nueva debe ser distinta de la actual")
-            : new CambiarPasswordRequest(actual!, nueva!);
+        return new CambiarPasswordRequest(actual!, nueva!);
     }
 
     public static async Task<OtorgarAccesoRequest> LeerAcceso(HttpRequest peticion, CancellationToken cancelacion)
     {
         var entrada = await Entrada.DelCuerpo(peticion, cancelacion);
         var email = entrada.Correo("email");
-        var contrasena = entrada.Contrasena("password", MinimoContrasena);
+        var contrasena = entrada.Contrasena("password", Contrasena.MinimoCaracteres);
         entrada.Validar();
         return new OtorgarAccesoRequest(contrasena!, email);
     }

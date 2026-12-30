@@ -49,20 +49,20 @@ public static class EmpleadosEntrada
 
     /// <returns>Los datos y los nombres de los campos enviados, para la auditoría.</returns>
     public static async Task<(CambiosEmpleado Datos, string[] Enviados)> LeerAlta(
-        HttpRequest peticion, DateOnly hoy, CancellationToken cancelacion)
+        HttpRequest peticion, TimeProvider reloj, CancellationToken cancelacion)
     {
         var entrada = await Entrada.DelCuerpo(peticion, cancelacion);
-        var datos = Leer(entrada, hoy);
+        var datos = Leer(entrada, reloj.Hoy());
         entrada.Validar();
         return (datos, Enviados(entrada));
     }
 
     /// <inheritdoc cref="LeerAlta"/>
     public static async Task<(CambiosEmpleado Datos, string[] Enviados)> LeerCambios(
-        HttpRequest peticion, DateOnly hoy, CancellationToken cancelacion)
+        HttpRequest peticion, TimeProvider reloj, CancellationToken cancelacion)
     {
         var entrada = await Entrada.DelCuerpo(peticion, cancelacion);
-        var datos = Leer(entrada, hoy);
+        var datos = Leer(entrada, reloj.Hoy());
         entrada.ValidarCambios(noNulos: [], opcionales: Campos);
         return (datos, Enviados(entrada));
     }

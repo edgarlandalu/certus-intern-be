@@ -9,6 +9,11 @@ public sealed class CambiarMiContrasena(ICuentas cuentas, ICierreDeSesiones sesi
     public async Task Ejecutar(
         Guid idUsuario, string token, string actual, string nueva, CancellationToken cancelacion)
     {
+        if (nueva == actual)
+        {
+            throw new ContrasenaRepetidaException();
+        }
+
         var cuenta = await cuentas.Buscar(idUsuario, cancelacion);
         if (cuenta is null || !Contrasena.Coincide(actual, cuenta.HashContrasena))
         {
