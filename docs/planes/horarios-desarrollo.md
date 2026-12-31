@@ -6,7 +6,7 @@ sus pruebas en verde.
 ## Antes de empezar
 
 - [x] Aprobar las tablas, los endpoints y los dos permisos nuevos. Aprobado el 31 de diciembre de 2026.
-- [ ] Fusionar `feat/cierre` a `main` y crear la rama `feat/horarios`.
+- [x] Fusionar `feat/cierre` a `main` y crear la rama `feat/horarios`.
 - [ ] **Aceptar que se cierra la vuelta a Python.** Solo es posible mientras `Inicial` sea la única migración, y este módulo agrega otra. Como
   el sistema aún no se usa, el costo es bajo.
 
@@ -66,11 +66,11 @@ Las tareas 3 y 7 tocan módulos ajenos. Aprobar este plan incluye esos cambios.
 
 **Archivos:** `Domain/Jornada.cs` y `HorariosTests.cs`.
 
-- [ ] `Jornada(entrada, salida, minutosDescanso, descansoCuenta)`. Si la salida es menor que la entrada, termina al día siguiente; si son
+- [x] `Jornada(entrada, salida, minutosDescanso, descansoCuenta)`. Si la salida es menor que la entrada, termina al día siguiente; si son
   iguales, se rechaza.
-- [ ] Horas trabajadas: de entrada a salida, menos el descanso cuando no cuenta como trabajo.
-- [ ] Tipo: minutos entre las 20 y las 6. Ninguno es diurna; menos de 3.5 horas, mixta; 3.5 o más, nocturna.
-- [ ] Rechazar un descanso menor de 30 minutos y más de 12 horas trabajadas.
+- [x] Horas trabajadas: de entrada a salida, menos el descanso cuando no cuenta como trabajo.
+- [x] Tipo: minutos entre las 20 y las 6. Ninguno es diurna; menos de 3.5 horas, mixta; 3.5 o más, nocturna.
+- [x] Rechazar un descanso menor de 30 minutos y más de 12 horas trabajadas.
 
 | Prueba | Esperado |
 |---|---|
@@ -83,12 +83,12 @@ Las tareas 3 y 7 tocan módulos ajenos. Aprobar este plan incluye esos cambios.
 
 **Archivos:** `Domain/LimitesDeJornada.cs`, `Horario.cs`, `Asignacion.cs`, `HorarioVigente.cs` y sus pruebas.
 
-- [ ] Máximo semanal por año: 48, 46, 44, 42 y 40 horas; desde 2030, siempre 40.
-- [ ] Una semana va de lunes a domingo. Si cruza de año, se aplica el máximo menor.
-- [ ] Rechazar más horas que el máximo, más de seis días seguidos y un turno que empieza antes de que termine el del día anterior.
-- [ ] Avisar si un día pasa de 8, 7 o 7.5 horas, si se trabaja en domingo o en un descanso oficial y si se excederá el máximo del año
+- [x] Máximo semanal por año: 48, 46, 44, 42 y 40 horas; desde 2030, siempre 40.
+- [x] Una semana va de lunes a domingo. Si cruza de año, se aplica el máximo menor.
+- [x] Rechazar más horas que el máximo, más de seis días seguidos y un turno que empieza antes de que termine el del día anterior.
+- [x] Avisar si un día pasa de 8, 7 o 7.5 horas, si se trabaja en domingo o en un descanso oficial y si se excederá el máximo del año
   siguiente.
-- [ ] Vigencia: cambio del día, luego temporal, luego la fija con el `desde` más reciente. Los días del horario son los de su último `desde`.
+- [x] Vigencia: cambio del día, luego temporal, luego la fija con el `desde` más reciente. Los días del horario son los de su último `desde`.
 
 | Prueba | Esperado |
 |---|---|
