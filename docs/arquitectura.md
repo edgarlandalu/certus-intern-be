@@ -112,6 +112,10 @@ erDiagram
   solicitudes_vacaciones |o--o{ movimientos_vacaciones : origina
   motivos_permiso |o--o{ solicitudes_vacaciones : "si es permiso"
   motivos_permiso ||--o{ topes_permiso : limita
+  horarios ||--o{ horario_dias : "días y horas"
+  horarios ||--o{ asignaciones_horario : "se asigna"
+  empleados ||--o{ asignaciones_horario : tiene
+  empleados ||--o{ cambios_horario : "cambio de un día"
 ```
 
 Sin relaciones: `auditoria`, para que el rastro sobreviva a quien se borra; `intentos_login`, que cuenta también correos sin cuenta; y

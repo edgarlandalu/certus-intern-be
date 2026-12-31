@@ -60,6 +60,8 @@ public sealed class RepositorioEmpleados(CertusDbContext db) : Repositorio<Emple
                 OR EXISTS (SELECT 1 FROM movimientos_vacaciones WHERE id_empleado = {id})
                 OR EXISTS (SELECT 1 FROM detalle_departamentos_jefes WHERE id_empleado = {id})
                 OR EXISTS (SELECT 1 FROM permisos_rol WHERE id_autor = {id})
+                OR EXISTS (SELECT 1 FROM asignaciones_horario WHERE id_empleado = {id} OR id_autor = {id})
+                OR EXISTS (SELECT 1 FROM cambios_horario WHERE id_empleado = {id} OR id_autor = {id})
                 THEN 1 ELSE 0 END AS Value
             """).SingleAsync(cancelacion) == 1;
 

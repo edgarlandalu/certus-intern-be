@@ -56,6 +56,6 @@ Los pasos y comandos están en [`despliegue.md`](despliegue.md).
 - **Permisos nuevos:** un rol ya editado no los recibe solo, tampoco RH.
 - **Auditoría:** no tiene endpoint; se consulta en la tabla. Tampoco hay un borrado de registros antiguos.
 - **Correos:** no se revisa la dirección de escritura en dominios árabes o hebreos.
-- **Volver a Python:** solo es posible mientras `Inicial` sea la única migración.
+- **Volver a Python:** ya no es posible, desde la migración `Horarios`.
 - **Vacaciones no incluye** prima vacacional, vencimiento de días, notificaciones, permisos por horas, comprobantes ni incapacidades. La
   lista completa está en [`modulos.md`](modulos.md#vacaciones).

@@ -7,7 +7,7 @@ sus pruebas en verde.
 
 - [x] Aprobar las tablas, los endpoints y los dos permisos nuevos. Aprobado el 31 de diciembre de 2026.
 - [x] Fusionar `feat/cierre` a `main` y crear la rama `feat/horarios`.
-- [ ] **Aceptar que se cierra la vuelta a Python.** Solo es posible mientras `Inicial` sea la única migración, y este módulo agrega otra. Como
+- [x] **Aceptar que se cierra la vuelta a Python.** Solo es posible mientras `Inicial` sea la única migración, y este módulo agrega otra. Como
   el sistema aún no se usa, el costo es bajo.
 
 ## Decisiones ya tomadas
@@ -101,15 +101,15 @@ Las tareas 3 y 7 tocan módulos ajenos. Aprobar este plan incluye esos cambios.
 
 ### Tarea 3. Tablas y permisos
 
-- [ ] Configurar las cuatro tablas en `Infrastructure` y generar la migración:
+- [x] Configurar las cuatro tablas en `Infrastructure` y generar la migración:
 
   ```powershell
   docker compose run --rm sdk sh -c "dotnet tool restore && dotnet ef migrations add Horarios --project src/Certus.Api -o Shared/Migraciones"
   ```
-- [ ] Índices únicos: nombre del horario; horario, `desde` y día; persona y `desde` de las fijas; persona y fecha de los cambios.
-- [ ] Permisos y acciones de auditoría nuevos. RH recibe los dos permisos; ninguno es fijo.
-- [ ] Ampliar `TieneHistorial`.
-- [ ] Revisar el SQL de la migración y probarla en una base vacía y en la de desarrollo.
+- [x] Índices únicos: nombre del horario; horario, `desde` y día; persona y `desde` de las fijas; persona y fecha de los cambios.
+- [x] Permisos y acciones de auditoría nuevos. RH recibe los dos permisos; ninguno es fijo.
+- [x] Ampliar `TieneHistorial`.
+- [x] Revisar el SQL de la migración y probarla en una base vacía y en la de desarrollo.
 
 **Lista cuando:** `migrar` funciona en las dos y pasan `Las_migraciones_incluyen_todo_el_modelo` y las pruebas de contrato que ya existen.
 
@@ -165,6 +165,7 @@ POST /api/v1/horarios/asignaciones
 - [ ] La temporal termina y vuelve la fija.
 - [ ] Dos cambios simultáneos a la misma persona no pasan juntos el máximo semanal.
 - [ ] `auditoria` guarda los nombres de los campos, no sus valores.
+- [ ] Una persona con horario, o que lo asignó, no se borra (409).
 
 ### Tarea 6. Consultas
 

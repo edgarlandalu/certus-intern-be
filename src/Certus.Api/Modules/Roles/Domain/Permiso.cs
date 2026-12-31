@@ -23,6 +23,8 @@ public static class Permiso
     public const string VacacionesCancelarAprobadas = "vacaciones.cancelar_aprobadas";
     public const string VacacionesAjustarSaldo = "vacaciones.ajustar_saldo";
     public const string VacacionesAdministrarMotivos = "vacaciones.administrar_motivos";
+    public const string HorariosAdministrar = "horarios.administrar";
+    public const string HorariosAsignar = "horarios.asignar";
 
     // Ningún endpoint lo exige: quién aprueba lo decide el paso de la solicitud.
     private const string VacacionesAprobar = "vacaciones.aprobar";
@@ -38,6 +40,7 @@ public static class Permiso
         JefesCrear, JefesDarDeBaja,
         VacacionesAprobar, VacacionesVerTodas, VacacionesCancelarAprobadas, VacacionesAjustarSaldo,
         VacacionesAdministrarMotivos,
+        HorariosAdministrar, HorariosAsignar,
     ];
 
     /// <summary>

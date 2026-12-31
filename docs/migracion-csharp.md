@@ -132,8 +132,8 @@ no permite referencias circulares entre proyectos.
 
 ## Volver a Python
 
-Es posible mientras `Inicial` sea la única migración de EF: Python lee el mismo esquema. Por eso conviene conservar su última
-imagen y su proyecto hasta que C# lleve un tiempo estable en producción. La siguiente migración cierra esa vuelta.
+Ya no es posible. Lo fue mientras `Inicial` era la única migración de EF; `Horarios`, del 31 de diciembre de 2026, agregó tablas
+que Python no conoce.
 
 ## Pendientes
 

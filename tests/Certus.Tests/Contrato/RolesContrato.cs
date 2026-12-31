@@ -19,7 +19,8 @@ public sealed class RolesContrato
     [
         "accesos.administrar", "calendario.borrar", "calendario.crear", "calendario.editar", "catalogos.borrar",
         "catalogos.crear", "catalogos.editar", "catalogos.ver", "empleados.borrar", "empleados.crear",
-        "empleados.editar", "jefes.crear", "jefes.dar_de_baja", "jefes.ver", "roles.administrar",
+        "empleados.editar", "horarios.administrar", "horarios.asignar", "jefes.crear", "jefes.dar_de_baja", "jefes.ver",
+        "roles.administrar",
         "usuarios.borrar", "usuarios.crear", "usuarios.editar", "usuarios.ver", "vacaciones.administrar_motivos",
         "vacaciones.ajustar_saldo", "vacaciones.aprobar", "vacaciones.cancelar_aprobadas", "vacaciones.ver_todas",
     ];

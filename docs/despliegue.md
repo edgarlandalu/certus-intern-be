@@ -188,8 +188,7 @@ Antes de cada despliegue: anota la versión en uso, conserva su imagen y haz un 
 Lee antes el script: si borra tablas o columnas, se pierden sus datos. En ese caso, o si los datos quedaron dañados, restaura el
 respaldo. Se pierde lo capturado desde el último respaldo de log.
 
-**Volver al backend en Python** solo es posible mientras `Inicial` sea la única migración. Conserva su última imagen y arráncala con el
-comando `uvicorn` explícito, como indica su propia guía.
+**Volver al backend en Python** ya no es posible: la migración `Horarios` agregó tablas que no conoce.
 
 ## 7. Apertura gradual
 

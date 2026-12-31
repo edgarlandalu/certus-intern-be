@@ -130,7 +130,7 @@ El sistema solo **almacena** los datos de SAP; no se conecta con él.
 - Solo RH asigna o cambia `id_puesto`, porque un puesto puede llevar una jefatura (403).
 - Nadie cambia su propia `alta`, `estatus`, `id_puesto` ni `id_departamento`, tampoco RH: lo hace otra persona de RH (403).
 - No se puede inactivar ni borrar a la última persona de RH con acceso, ni borrar su cuenta (409).
-- No se borra a quien tenga historial de vacaciones, jefaturas o cambios de roles (409). Se registra su baja con estatus `I`.
+- No se borra a quien tenga historial de vacaciones, jefaturas, horarios o cambios de roles (409). Se registra su baja con estatus `I`.
 - Borrar a un empleado borra también su cuenta de usuario.
 - Estatus en uso: `A` activo, `I` inactivo. La API rechaza cualquier otro (422). Un empleado sin estatus no puede
   entrar.
@@ -266,6 +266,7 @@ Decide qué puede hacer cada usuario y sobre qué empleados. Todos los demás m�
 | Jefes | `jefes.crear`, `.dar_de_baja` | RH, **fijos** |
 | Vacaciones | `vacaciones.aprobar`\* | Todos menos `EMPLEADO`, **fijo** |
 | Vacaciones | `vacaciones.ver_todas`, `.cancelar_aprobadas`, `.ajustar_saldo`, `.administrar_motivos` | RH |
+| Horarios | `horarios.administrar`, `.asignar`. Sus endpoints están en desarrollo | RH |
 
 \* Solo informa al frontend qué mostrar; ningún endpoint lo exige. Quién aprueba depende del rol base y las jefaturas.
 

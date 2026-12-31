@@ -323,6 +323,196 @@ namespace Certus.Api.Shared.Migraciones
                     b.ToTable("empleados", (string)null);
                 });
 
+            modelBuilder.Entity("Certus.Api.Modules.Horarios.Infrastructure.AsignacionHorarioModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Acuerdo")
+                        .HasMaxLength(255)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("acuerdo");
+
+                    b.Property<DateTimeOffset>("CreadaEn")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("creada_en");
+
+                    b.Property<DateOnly>("Desde")
+                        .HasColumnType("date")
+                        .HasColumnName("desde");
+
+                    b.Property<DateOnly?>("Hasta")
+                        .HasColumnType("date")
+                        .HasColumnName("hasta");
+
+                    b.Property<Guid>("IdAutor")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_autor");
+
+                    b.Property<Guid>("IdEmpleado")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_empleado");
+
+                    b.Property<Guid>("IdHorario")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_horario");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("motivo");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdEmpleado")
+                        .HasDatabaseName("ix_asignaciones_horario_id_empleado");
+
+                    b.HasIndex("IdHorario")
+                        .HasDatabaseName("ix_asignaciones_horario_id_horario");
+
+                    b.HasIndex("IdEmpleado", "Desde")
+                        .IsUnique()
+                        .HasDatabaseName("uq_asignaciones_horario_fija")
+                        .HasFilter("[hasta] IS NULL");
+
+                    b.ToTable("asignaciones_horario", (string)null);
+                });
+
+            modelBuilder.Entity("Certus.Api.Modules.Horarios.Infrastructure.CambioHorarioModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("creado_en");
+
+                    b.Property<bool?>("DescansoCuenta")
+                        .HasColumnType("bit")
+                        .HasColumnName("descanso_cuenta");
+
+                    b.Property<TimeOnly?>("Entrada")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)")
+                        .HasColumnName("entrada");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha");
+
+                    b.Property<Guid>("IdAutor")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_autor");
+
+                    b.Property<Guid>("IdEmpleado")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_empleado");
+
+                    b.Property<int?>("MinutosDescanso")
+                        .HasColumnType("int")
+                        .HasColumnName("minutos_descanso");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("motivo");
+
+                    b.Property<TimeOnly?>("Salida")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)")
+                        .HasColumnName("salida");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdEmpleado", "Fecha")
+                        .IsUnique()
+                        .HasDatabaseName("uq_cambios_horario_dia");
+
+                    b.ToTable("cambios_horario", (string)null);
+                });
+
+            modelBuilder.Entity("Certus.Api.Modules.Horarios.Infrastructure.HorarioDiaModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("DescansoCuenta")
+                        .HasColumnType("bit")
+                        .HasColumnName("descanso_cuenta");
+
+                    b.Property<DateOnly>("Desde")
+                        .HasColumnType("date")
+                        .HasColumnName("desde");
+
+                    b.Property<int>("DiaSemana")
+                        .HasColumnType("int")
+                        .HasColumnName("dia_semana");
+
+                    b.Property<TimeOnly>("Entrada")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)")
+                        .HasColumnName("entrada");
+
+                    b.Property<Guid>("IdHorario")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_horario");
+
+                    b.Property<int>("MinutosDescanso")
+                        .HasColumnType("int")
+                        .HasColumnName("minutos_descanso");
+
+                    b.Property<TimeOnly>("Salida")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)")
+                        .HasColumnName("salida");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdHorario", "Desde", "DiaSemana")
+                        .IsUnique()
+                        .HasDatabaseName("uq_horario_dias_dia");
+
+                    b.ToTable("horario_dias", (string)null);
+                });
+
+            modelBuilder.Entity("Certus.Api.Modules.Horarios.Infrastructure.HorarioModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit")
+                        .HasColumnName("activo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique()
+                        .HasDatabaseName("uq_horarios_nombre");
+
+                    b.ToTable("horarios", (string)null);
+                });
+
             modelBuilder.Entity("Certus.Api.Modules.Organizacion.Domain.Departamento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -920,6 +1110,51 @@ namespace Certus.Api.Shared.Migraciones
                         .WithMany()
                         .HasForeignKey("IdPuesto")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("Certus.Api.Modules.Horarios.Infrastructure.AsignacionHorarioModel", b =>
+                {
+                    b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
+                        .WithMany()
+                        .HasForeignKey("IdAutor")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
+                        .WithMany()
+                        .HasForeignKey("IdEmpleado")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Certus.Api.Modules.Horarios.Infrastructure.HorarioModel", null)
+                        .WithMany()
+                        .HasForeignKey("IdHorario")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Certus.Api.Modules.Horarios.Infrastructure.CambioHorarioModel", b =>
+                {
+                    b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
+                        .WithMany()
+                        .HasForeignKey("IdAutor")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
+                        .WithMany()
+                        .HasForeignKey("IdEmpleado")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Certus.Api.Modules.Horarios.Infrastructure.HorarioDiaModel", b =>
+                {
+                    b.HasOne("Certus.Api.Modules.Horarios.Infrastructure.HorarioModel", null)
+                        .WithMany()
+                        .HasForeignKey("IdHorario")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Certus.Api.Modules.Organizacion.Domain.Jefatura", b =>

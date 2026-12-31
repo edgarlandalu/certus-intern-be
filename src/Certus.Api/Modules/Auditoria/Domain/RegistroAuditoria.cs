@@ -20,6 +20,9 @@ public static class Accion
     public const string RolAsignar = "rol.asignar";
     public const string RolQuitar = "rol.quitar";
     public const string SaldoAjustar = "saldo.ajustar";
+    public const string HorarioEditar = "horario.editar";
+    public const string HorarioAsignar = "horario.asignar";
+    public const string HorarioCambiarDia = "horario.cambiar_dia";
 }
 
 /// <param name="Registro">Id de lo que se tocó, o el correo de un acceso fallido.</param>
