@@ -32,15 +32,12 @@ public static class PerfilesEntrada
     {
         var entrada = await Entrada.DelCuerpo(peticion, cancelacion);
         var nombre = entrada.Texto("nombre", MaximoNombre, minimo: 1);
-        var departamento = Enviado(entrada, "id_departamento", entrada.Id("id_departamento"));
-        var puesto = Enviado(entrada, "id_puesto", entrada.Id("id_puesto"));
-        var oficina = Enviado(entrada, "id_oficina", entrada.Id("id_oficina"));
-        var estatus = Enviado(entrada, "estatus", entrada.Texto("estatus", MaximoEstatus));
+        var departamento = entrada.Enviado("id_departamento", entrada.Id("id_departamento"));
+        var puesto = entrada.Enviado("id_puesto", entrada.Id("id_puesto"));
+        var oficina = entrada.Enviado("id_oficina", entrada.Id("id_oficina"));
+        var estatus = entrada.Enviado("estatus", entrada.Texto("estatus", MaximoEstatus));
         entrada.ValidarCambios(
             noNulos: ["nombre"], opcionales: ["id_departamento", "id_puesto", "id_oficina", "estatus"]);
         return new CambiosPerfil(nombre, departamento, puesto, oficina, estatus);
     }
-
-    private static Campo<T>? Enviado<T>(Entrada entrada, string campo, T valor) =>
-        entrada.Tiene(campo) ? new Campo<T>(valor) : null;
 }

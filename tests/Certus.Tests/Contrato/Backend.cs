@@ -5,7 +5,7 @@ using Xunit;
 namespace Certus.Tests.Contrato;
 
 /// <summary>
-/// Backends contra los que corren las pruebas de contrato. Escriben datos: CONTRATO_URLS solo debe apuntar a una base
+/// API contra la que corren las pruebas de contrato. Escriben datos: CONTRATO_URLS solo debe apuntar a una con base
 /// desechable. Sin ella se omiten; `docker compose run --rm contrato` prepara todo.
 /// </summary>
 public static class Backend
@@ -15,15 +15,16 @@ public static class Backend
 
     private static readonly Dictionary<(string Url, string Cuenta), string> Tokens = [];
 
-    public static TheoryData<string> Todos => new(
-        (Environment.GetEnvironmentVariable("CONTRATO_URLS") ?? "")
-            .Split(',', StringSplitOptions.RemoveEmptyEntries));
+    private static string[] Urls =>
+        (Environment.GetEnvironmentVariable("CONTRATO_URLS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+    public static TheoryData<string> Todos => new(Urls);
 
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
 
     public static HttpClient Anonimo(string url) => new() { BaseAddress = new Uri($"{url}/api/v1/") };
 
-    /// <param name="cuenta">Una de las que crea scripts/seed_vacaciones.py, sin el dominio.</param>
+    /// <param name="cuenta">Una de las que crea el comando sembrar-prueba, sin el dominio.</param>
     public static async Task<HttpClient> Como(string url, string cuenta)
     {
         if (!Tokens.TryGetValue((url, cuenta), out var token))

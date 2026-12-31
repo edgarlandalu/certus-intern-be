@@ -35,7 +35,7 @@ public sealed class AdministrarDepartamentos(IRepositorio<Departamento> departam
         var editado = actual with
         {
             Nombre = cambios.Nombre ?? actual.Nombre,
-            Descripcion = cambios.Descripcion is { } descripcion ? descripcion.Valor : actual.Descripcion,
+            Descripcion = cambios.Descripcion.O(actual.Descripcion),
         };
         return await departamentos.Actualizar(editado, cancelacion)
             ? DepartamentoDto.De(editado)

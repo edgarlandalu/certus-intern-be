@@ -3,6 +3,7 @@ using Certus.Api.Modules.Auth.Application;
 using Certus.Api.Modules.Auth.Domain;
 using Certus.Api.Modules.Calendario.Domain;
 using Certus.Api.Modules.Roles.Domain;
+using Certus.Api.Modules.Roles.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
@@ -23,13 +24,46 @@ public sealed class ReglasTests
             FechasCalculadas.DescansosOficiales(anio).Select(d => d.Fecha.ToString("yyyy-MM-dd"));
     }
 
+    /// <summary>Generados con password_service.py.</summary>
+    [Theory]
+    [InlineData("sal$0180aa083ded3f5642c15576e356cb59d6e3cf10b9a7d086b042edd816d5f02b", true)]
+    [InlineData("600000$0a1b2c3d4e5f60718293a4b5c6d7e8f9$0da8970e8e1d68db9447764ec799e07c10e52bddcf7b7708bae8088ea4228504", false)]
+    public void Acepta_los_hashes_de_Python(string hash, bool antiguo)
+    {
+        Assert.True(Contrasena.Coincide("ñandú 123", hash));
+        Assert.False(Contrasena.Coincide("nandu 123", hash));
+        Assert.Equal(antiguo, Contrasena.NecesitaRecalcularse(hash));
+    }
+
+    [Fact]
+    public void Un_hash_nuevo_guarda_sus_iteraciones_y_uno_ilegible_no_valida()
+    {
+        var hash = Contrasena.Cifrar("password123");
+        Assert.Matches(@"^600000\$[0-9a-f]{32}\$[0-9a-f]{64}\z", hash);
+        Assert.NotEqual(hash, Contrasena.Cifrar("password123"));
+        Assert.True(Contrasena.Coincide("password123", hash));
+        Assert.All(
+            ["", "x", "a$b$c", "0$sal$abc", "-1$sal$abc", "1$2$3$4"],
+            ilegible => Assert.False(Contrasena.Coincide("password123", ilegible)));
+    }
+
     [Theory]
     [InlineData(NombreRol.RH, null, true)]
     [InlineData(NombreRol.EMPLEADO, null, false)]
     [InlineData(NombreRol.EMPLEADO, Permiso.CalendarioCrear, true)]
     [InlineData(NombreRol.RH, Permiso.CalendarioEditar, false)]
-    public void Los_permisos_editados_sustituyen_a_los_del_rol_base(NombreRol rolBase, string? editado, bool esperado) =>
-        Assert.Equal(esperado, new Rol(rolBase, editado is null ? null : [editado]).Tiene(Permiso.CalendarioCrear));
+    public void Los_permisos_editados_sustituyen_a_los_del_rol_base(NombreRol rolBase, string? editado, bool esperado)
+    {
+        var guardado = new RolActivo
+        {
+            Nombre = "Rol",
+            Base = rolBase,
+            Permisos = editado is null ? null : $"""["retirado.ver", "{editado}"]""",
+        };
+        var rol = guardado.ARol();
+        Assert.Equal(esperado, rol.Tiene(Permiso.CalendarioCrear));
+        Assert.False(rol.Tiene("retirado.ver")); // Un permiso que ya no existe se ignora.
+    }
 
     [Theory]
     [InlineData("0.0.0.0/0")]
@@ -40,7 +74,6 @@ public sealed class ReglasTests
         {
             ["ConnectionStrings:Certus"] = "x",
             ["CORS_ORIGINS"] = "http://frontend.test",
-            ["FASTAPI_URL"] = "http://fastapi.test",
             ["PROXIES_CONFIABLES"] = redes,
         }).Build();
 

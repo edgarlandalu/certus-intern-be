@@ -10,21 +10,10 @@ public enum NombreRol
     EMPLEADO,
 }
 
-public static class Permiso
+/// <param name="Base">Decide el alcance y las aprobaciones; el nombre solo se muestra.</param>
+public sealed record Rol(Guid Id, string Nombre, NombreRol Base, IReadOnlySet<string> Permisos)
 {
-    public const string CalendarioCrear = "calendario.crear";
-    public const string CalendarioEditar = "calendario.editar";
-    public const string CalendarioBorrar = "calendario.borrar";
-    public const string CatalogosCrear = "catalogos.crear";
-    public const string CatalogosEditar = "catalogos.editar";
-    public const string CatalogosBorrar = "catalogos.borrar";
-    public const string JefesCrear = "jefes.crear";
-    public const string JefesDarDeBaja = "jefes.dar_de_baja";
-}
+    public bool EsOriginal => Nombre == Base.ToString();
 
-/// <param name="PermisosEditados">Los que guardó RH, o null si nunca se editó el rol.</param>
-public sealed record Rol(NombreRol Base, IReadOnlyCollection<string>? PermisosEditados)
-{
-    // De inicio solo RH tiene los permisos que exigen los endpoints; vacaciones.aprobar es informativo.
-    public bool Tiene(string permiso) => PermisosEditados?.Contains(permiso) ?? Base == NombreRol.RH;
+    public bool Tiene(string permiso) => Permisos.Contains(permiso);
 }

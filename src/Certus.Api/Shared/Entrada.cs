@@ -16,7 +16,13 @@ public sealed class EntradaInvalidaException(IReadOnlyList<ErrorDeEntrada> error
 /// </summary>
 public sealed class Entrada
 {
+    public const int MaximoContrasena = 128;
+    public const int MaximoBytesDelCuerpo = 1024 * 1024;
+
     private const string FormatoFecha = "yyyy-MM-dd";
+
+    private static readonly string[] FormatosFechaHora =
+        [FormatoFecha, "yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"];
 
     private readonly List<ErrorDeEntrada> _errores = [];
     private readonly JsonElement _cuerpo;
@@ -61,10 +67,44 @@ public sealed class Entrada
         return LeerFecha(valor) ?? Error<DateOnly>("date_type", loc, "Input should be a valid date");
     }
 
+    public DateOnly? ParametroFechaOpcional(string nombre, string? valor) =>
+        valor is null ? null : ParametroFecha(nombre, valor);
+
     public Guid ParametroId(string nombre, string valor) =>
         Guid.TryParse(valor, out var id)
             ? id
             : Error<Guid>("uuid_parsing", ["path", nombre], "Input should be a valid UUID");
+
+    public Guid? ParametroIdOpcional(string nombre, string? valor) =>
+        valor is null ? null
+        : Guid.TryParse(valor, out var id) ? id
+        : Error<Guid?>("uuid_parsing", ["query", nombre], "Input should be a valid UUID");
+
+    public T? ParametroOpcion<T>(string nombre, string? valor) where T : struct, Enum =>
+        valor is null ? null : LeerOpcion<T>(["query", nombre], valor);
+
+    /// <summary>`limit`, sin el cual se devuelve todo, y `offset`.</summary>
+    public Pagina ParametrosDePagina(string? limit, string? offset) => new(
+        ParametroEntero(["query", "limit"], limit, minimo: 1, maximo: 100),
+        ParametroEntero(["query", "offset"], offset, minimo: 0, maximo: 1_000_000) ?? 0);
+
+    public string? ParametroBuscar(string? valor) => valor is null ? null : LargoMaximo(["query", "buscar"], valor, 100);
+
+    public int EnteroDeRuta(string nombre, string valor, int minimo, int maximo) =>
+        ParametroEntero(["path", nombre], valor, minimo, maximo) ?? 0;
+
+    private int? ParametroEntero(object[] loc, string? valor, int minimo, int maximo)
+    {
+        if (valor is null)
+        {
+            return null;
+        }
+
+        return double.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numero)
+            ? EnRango(loc, numero, minimo, maximo)
+            : Error<int?>(
+                "int_parsing", loc, "Input should be a valid integer, unable to parse string as an integer");
+    }
 
     /// <summary>Lee el id de una ruta que no tiene más parámetros.</summary>
     public static Guid IdDeRuta(string nombre, string valor)
@@ -78,28 +118,41 @@ public sealed class Entrada
     public bool Tiene(string campo) => _cuerpo.TryGetProperty(campo, out _);
 
     /// <summary>Un campo no obligatorio devuelve null si no se envió o si se envió como null.</summary>
-    public string? Texto(string campo, int maximo, int minimo = 0, bool obligatorio = false)
+    public string? Texto(
+        string campo, int maximo, int minimo = 0, bool obligatorio = false, bool recortar = true)
     {
-        if (!TieneValor(campo, obligatorio, out var valor))
+        if (TextoEnviado(campo, obligatorio) is not { } texto)
         {
             return null;
         }
 
-        if (LeerTexto(valor)?.Trim() is not { } texto)
+        texto = recortar ? texto.Trim() : texto;
+        return texto.Length < minimo ? MuyCorto(campo, minimo) : LargoMaximo(["body", campo], texto, maximo);
+    }
+
+    /// <summary>Se lee tal cual, con sus espacios, y cuenta caracteres completos: un emoji es uno, como en Python.</summary>
+    public string? Contrasena(string campo, int minimo)
+    {
+        if (TextoEnviado(campo, obligatorio: true) is not { } texto)
         {
-            return Error<string>("string_type", ["body", campo], "Input should be a valid string");
+            return null;
         }
 
-        if (texto.Length < minimo)
+        var largo = texto.EnumerateRunes().Count();
+        return largo < minimo ? MuyCorto(campo, minimo)
+            : largo > MaximoContrasena ? MuyLargo(["body", campo], MaximoContrasena)
+            : texto;
+    }
+
+    public string? Correo(string campo, bool obligatorio = false)
+    {
+        if (TextoEnviado(campo, obligatorio) is not { } texto)
         {
-            return Error<string>(
-                "string_too_short", ["body", campo], $"String should have at least {minimo} {Caracteres(minimo)}");
+            return null;
         }
 
-        return texto.Length <= maximo
-            ? texto
-            : Error<string>(
-                "string_too_long", ["body", campo], $"String should have at most {maximo} {Caracteres(maximo)}");
+        return Shared.Correo.Normalizar(texto)
+            ?? Error<string>("value_error", ["body", campo], "value is not a valid email address");
     }
 
     public int? Entero(string campo, int minimo, int maximo, bool obligatorio = false)
@@ -116,7 +169,11 @@ public sealed class Entrada
         }
 
         // Como double, un número enorme también se compara con el rango en lugar de fallar.
-        var numero = valor.GetDouble();
+        return EnRango(loc, valor.GetDouble(), minimo, maximo);
+    }
+
+    private int? EnRango(object[] loc, double numero, int minimo, int maximo)
+    {
         if (numero < minimo)
         {
             return Error<int?>("greater_than_equal", loc, $"Input should be greater than or equal to {minimo}");
@@ -133,6 +190,28 @@ public sealed class Entrada
                 "int_from_float", loc, "Input should be a valid integer, got a number with a fractional part");
     }
 
+    /// <summary>Solo true o false de JSON.</summary>
+    public bool? Booleano(string campo, bool obligatorio = false)
+    {
+        if (!TieneValor(campo, obligatorio, out var valor))
+        {
+            return null;
+        }
+
+        return valor.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? valor.GetBoolean()
+            : Error<bool?>("bool_type", ["body", campo], "Input should be a valid boolean");
+    }
+
+    /// <summary>Rechaza los campos que no existen, para quien los envía creyendo que se guardan.</summary>
+    public void SoloCampos(params string[] conocidos)
+    {
+        foreach (var campo in _cuerpo.EnumerateObject().Select(campo => campo.Name).Except(conocidos))
+        {
+            Error<object>("extra_forbidden", ["body", campo], "Extra inputs are not permitted");
+        }
+    }
+
     public Guid? Id(string campo, bool obligatorio = false)
     {
         if (!TieneValor(campo, obligatorio, out var valor))
@@ -145,15 +224,37 @@ public sealed class Entrada
             : Error<Guid?>("uuid_parsing", ["body", campo], "Input should be a valid UUID");
     }
 
-    public DateOnly? Fecha(string campo, bool obligatorio = false)
+    /// <param name="anteriorA">Si se indica, la fecha debe ser de un día anterior.</param>
+    public DateOnly? Fecha(string campo, bool obligatorio = false, DateOnly? anteriorA = null)
     {
         if (!TieneValor(campo, obligatorio, out var valor))
         {
             return null;
         }
 
-        return LeerFecha(LeerTexto(valor))
-            ?? Error<DateOnly?>("date_type", ["body", campo], "Input should be a valid date");
+        if (LeerFecha(LeerTexto(valor)) is not { } fecha)
+        {
+            return Error<DateOnly?>("date_type", ["body", campo], "Input should be a valid date");
+        }
+
+        return fecha >= anteriorA
+            ? Error<DateOnly?>("date_past", ["body", campo], "Date should be in the past")
+            : fecha;
+    }
+
+    /// <summary>Fecha con hora en ISO 8601. Sin zona horaria se entiende UTC; sin hora, medianoche.</summary>
+    public DateTimeOffset? FechaHora(string campo)
+    {
+        if (!TieneValor(campo, obligatorio: false, out var valor))
+        {
+            return null;
+        }
+
+        return DateTimeOffset.TryParseExact(
+            LeerTexto(valor), FormatosFechaHora, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var fecha)
+                ? fecha
+                : Error<DateTimeOffset?>(
+                    "datetime_from_date_parsing", ["body", campo], "Input should be a valid datetime or date");
     }
 
     public T? Opcion<T>(string campo, bool obligatorio = false) where T : struct, Enum
@@ -163,18 +264,46 @@ public sealed class Entrada
             return null;
         }
 
-        // Compara nombres porque Enum.TryParse también acepta números.
-        var nombres = Enum.GetNames<T>();
-        if (LeerTexto(valor) is { } texto && nombres.Contains(texto))
+        return LeerOpcion<T>(["body", campo], LeerTexto(valor));
+    }
+
+    /// <summary>Lista de algunas de las opciones; las repetidas cuentan una vez.</summary>
+    public IReadOnlySet<string>? Conjunto(string campo, IReadOnlyList<string> opciones, bool obligatorio = false)
+    {
+        if (!TieneValor(campo, obligatorio, out var valor))
         {
-            return Enum.Parse<T>(texto);
+            return null;
         }
 
-        var opciones = nombres.Select(nombre => $"'{nombre}'").ToArray();
-        return Error<T?>(
-            "enum",
-            ["body", campo],
-            $"Input should be {string.Join(", ", opciones[..^1])} or {opciones[^1]}");
+        if (valor.ValueKind != JsonValueKind.Array)
+        {
+            return Error<IReadOnlySet<string>>("set_type", ["body", campo], "Input should be a valid set");
+        }
+
+        return valor.EnumerateArray()
+            .Select((elemento, indice) => UnaDe(opciones, ["body", campo, indice], LeerTexto(elemento)))
+            .OfType<string>()
+            .ToHashSet();
+    }
+
+    /// <summary>El valor ya leído de un campo, o null si no se envió.</summary>
+    public Campo<T>? Enviado<T>(string campo, T valor) => Tiene(campo) ? new Campo<T>(valor) : null;
+
+    private T? LeerOpcion<T>(object[] loc, string? texto) where T : struct, Enum
+    {
+        // Compara nombres porque Enum.TryParse también acepta números.
+        return UnaDe(Enum.GetNames<T>(), loc, texto) is { } nombre ? Enum.Parse<T>(nombre) : null;
+    }
+
+    private string? UnaDe(IReadOnlyList<string> opciones, object[] loc, string? texto)
+    {
+        if (texto is not null && opciones.Contains(texto))
+        {
+            return texto;
+        }
+
+        var citadas = opciones.Select(opcion => $"'{opcion}'").ToArray();
+        return Error<string>("enum", loc, $"Input should be {string.Join(", ", citadas[..^1])} or {citadas[^1]}");
     }
 
     /// <summary>Un PATCH cambia al menos un campo y no vacía los obligatorios.</summary>
@@ -183,15 +312,18 @@ public sealed class Entrada
         Validar();
         if (!noNulos.Concat(opcionales).Any(Tiene))
         {
-            throw Invalida(
-                "value_error", ["body"], "Value error, Debe proporcionar al menos un campo para actualizar");
+            throw CuerpoInvalido("Debe proporcionar al menos un campo para actualizar");
         }
 
         if (noNulos.FirstOrDefault(EsNulo) is { } campo)
         {
-            throw Invalida("value_error", ["body"], $"Value error, El campo {campo} no puede ser nulo");
+            throw CuerpoInvalido($"El campo {campo} no puede ser nulo");
         }
     }
+
+    /// <summary>Error de una regla que relaciona varios campos.</summary>
+    public static EntradaInvalidaException CuerpoInvalido(string mensaje) =>
+        Invalida("value_error", ["body"], $"Value error, {mensaje}");
 
     public void Validar()
     {
@@ -200,6 +332,21 @@ public sealed class Entrada
             throw new EntradaInvalidaException(_errores);
         }
     }
+
+    /// <returns>null si no trae valor o si no es un texto, que queda como error.</returns>
+    private string? TextoEnviado(string campo, bool obligatorio) =>
+        !TieneValor(campo, obligatorio, out var valor)
+            ? null
+            : LeerTexto(valor) ?? Error<string>("string_type", ["body", campo], "Input should be a valid string");
+
+    private string? LargoMaximo(object[] loc, string texto, int maximo) =>
+        texto.Length <= maximo ? texto : MuyLargo(loc, maximo);
+
+    private string? MuyCorto(string campo, int minimo) =>
+        Error<string>("string_too_short", ["body", campo], $"String should have at least {minimo} {Caracteres(minimo)}");
+
+    private string? MuyLargo(object[] loc, int maximo) =>
+        Error<string>("string_too_long", loc, $"String should have at most {maximo} {Caracteres(maximo)}");
 
     private bool TieneValor(string campo, bool obligatorio, out JsonElement valor)
     {

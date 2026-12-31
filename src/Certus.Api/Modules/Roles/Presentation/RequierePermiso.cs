@@ -28,7 +28,11 @@ public static class ModuloRoles
     {
         servicios.AddHttpContextAccessor();
         servicios.AddScoped<IRoles, Infrastructure.Roles>();
+        servicios.AddScoped<IOrganigrama, Infrastructure.Organigrama>();
+        servicios.AddScoped<IPersonasDeRh, Infrastructure.PersonasDeRh>();
         servicios.AddScoped<ExigirPermiso>();
+        servicios.AddScoped<ResolverAlcance>();
+        servicios.AddScoped<ProtegerUltimoRh>();
         servicios.AddScoped<IAuthorizationHandler, VerificadorDePermiso>();
     }
 

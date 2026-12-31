@@ -9,10 +9,6 @@ namespace Certus.Api.Shared;
 /// </summary>
 public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where T : class, IRegistro
 {
-    private const int LlaveForanea = 547;
-    private const int IndiceUnico = 2601;
-    private const int RestriccionUnica = 2627;
-
     protected DbSet<T> Tabla => db.Set<T>();
 
     public async Task<IReadOnlyList<T>> Listar(CancellationToken cancelacion) =>
@@ -47,15 +43,15 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
         }
     }
 
-    public async Task<bool> Borrar(Guid id, CancellationToken cancelacion)
+    public virtual async Task<bool> Borrar(Guid id, CancellationToken cancelacion)
     {
         try
         {
             return await Tabla.Where(r => r.Id == id).ExecuteDeleteAsync(cancelacion) > 0;
         }
-        catch (SqlException error) when (error.Number == LlaveForanea && EnUso() is not null)
+        catch (SqlException error) when (error.EsDeReferencia() && EnUso(id) is not null)
         {
-            throw EnUso()!;
+            throw EnUso(id)!;
         }
     }
 
@@ -66,7 +62,7 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
     protected virtual Exception? ReferenciaInexistente() => Duplicado();
 
     /// <summary>Error si otras filas apuntan al registro que se borra; null deja pasar el de la base.</summary>
-    protected virtual Exception? EnUso() => null;
+    protected virtual Exception? EnUso(Guid id) => null;
 
     private async Task Guardar(CancellationToken cancelacion)
     {
@@ -75,16 +71,27 @@ public abstract class Repositorio<T>(CertusDbContext db) : IRepositorio<T> where
             await db.SaveChangesAsync(cancelacion);
         }
         catch (DbUpdateException error) when (
-            error.InnerException is SqlException causa && Rechazo(causa.Number) is { } rechazo)
+            error.InnerException is SqlException causa && Rechazo(causa) is { } rechazo)
         {
             throw rechazo;
         }
     }
 
-    private Exception? Rechazo(int numero) => numero switch
-    {
-        IndiceUnico or RestriccionUnica => Duplicado(),
-        LlaveForanea => ReferenciaInexistente(),
-        _ => null,
-    };
+    private Exception? Rechazo(SqlException error) =>
+        error.EsDuplicado() ? Duplicado()
+        : error.EsDeReferencia() ? ReferenciaInexistente()
+        : null;
+}
+
+public static class ErroresDeSql
+{
+    private const int IndiceUnico = 2601;
+    private const int RestriccionUnica = 2627;
+    private const int LlaveForanea = 547;
+
+    /// <summary>La tabla ya tiene un registro con ese valor único.</summary>
+    public static bool EsDuplicado(this SqlException error) => error.Number is IndiceUnico or RestriccionUnica;
+
+    /// <summary>El registro apunta a otro que no existe, u otros apuntan al que se borra.</summary>
+    public static bool EsDeReferencia(this SqlException error) => error.Number == LlaveForanea;
 }

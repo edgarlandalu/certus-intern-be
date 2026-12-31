@@ -68,10 +68,10 @@ public sealed class AdministrarPerfiles(IRepositorio<Perfil> perfiles, TimeProvi
         var editado = actual with
         {
             Nombre = cambios.Nombre ?? actual.Nombre,
-            IdDepartamento = cambios.IdDepartamento is { } departamento ? departamento.Valor : actual.IdDepartamento,
-            IdPuesto = cambios.IdPuesto is { } puesto ? puesto.Valor : actual.IdPuesto,
-            IdOficina = cambios.IdOficina is { } oficina ? oficina.Valor : actual.IdOficina,
-            Estatus = cambios.Estatus is { } estatus ? estatus.Valor : actual.Estatus,
+            IdDepartamento = cambios.IdDepartamento.O(actual.IdDepartamento),
+            IdPuesto = cambios.IdPuesto.O(actual.IdPuesto),
+            IdOficina = cambios.IdOficina.O(actual.IdOficina),
+            Estatus = cambios.Estatus.O(actual.Estatus),
             Actualizacion = reloj.GetUtcNow(),
         };
         return await perfiles.Actualizar(editado, cancelacion)

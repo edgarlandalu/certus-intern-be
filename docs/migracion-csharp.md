@@ -1,25 +1,23 @@
 # Plan de migración a C#
 
-> **Estado:** exploratorio, escrito el 2026-12-29. Nadie ha pedido ni aprobado la migración; el backend vigente
-> es el de Python. Las reglas para trabajar en este proyecto están en [`AGENTS.md`](../AGENTS.md).
+> **Estado:** terminada en el código el 2026-12-30: la API de C# atiende todo y ya no necesita el proyecto de Python. Falta
+> probar varios flujos desde el frontend y desplegar. Este documento conserva cómo se hizo y el contrato que sigue vigente.
 
 **Objetivo:** pasar el backend de FastAPI a ASP.NET Core módulo por módulo, sin cambios en el frontend.
 
-**Referencia:** el proyecto `certus-intern-backend`, en una carpeta hermana. Su organización está en
-[`arquitectura.md`](../../certus-intern-backend/docs/arquitectura.md) y las reglas de cada módulo, en
-[`modulos.md`](../../certus-intern-backend/docs/modulos.md).
+Las reglas de cada módulo están en [`modulos.md`](modulos.md) y las de trabajo, en [`AGENTS.md`](../AGENTS.md).
 
 ## Estrategia
 
-La API de C# se pone delante, en la misma URL. Atiende lo ya migrado y reenvía lo demás a FastAPI:
+Durante la migración, la API de C# estuvo delante, en la misma URL. Atendía lo ya migrado y reenviaba lo demás a FastAPI:
 
 ```
 Front ──> API C# ──┬── módulo migrado ────> SQL Server
                    └── lo demás (YARP) ──> FastAPI ──> SQL Server
 ```
 
-- Las sesiones están en la tabla `sesiones`, así que un mismo token sirve en los dos backends.
-- Cada módulo se activa por configuración. Si falla, se desactiva y Python lo vuelve a atender.
+- Las sesiones están en la tabla `sesiones`, así que un mismo token servía en los dos backends.
+- Cada módulo se activaba por configuración, para poder devolverlo a Python si fallaba.
 
 ## Stack
 
@@ -28,8 +26,8 @@ Front ──> API C# ──┬── módulo migrado ────> SQL Server
 | Plataforma | .NET 10 LTS, ASP.NET Core Minimal APIs |
 | Datos | EF Core 10 con SQL Server |
 | Validación | Lector propio (`Shared/Entrada.cs`) |
-| Reenvío a Python | YARP |
-| Pruebas | xUnit, `WebApplicationFactory` y Testcontainers |
+| Reenvío a Python | YARP, retirado en la fase 11 |
+| Pruebas | xUnit, `WebApplicationFactory` y SQL Server en Docker |
 
 Sin MediatR ni AutoMapper: no hacen falta y sus versiones nuevas tienen licencia comercial. Sin FluentValidation: valida
 después de convertir el JSON, que se detiene en el primer tipo incorrecto, y el contrato pide todos los errores juntos.
@@ -75,21 +73,37 @@ no permite referencias circulares entre proyectos.
 
 ### Avance (2026-12-30)
 
-- **Fase 0:** los contratos de `calendario`, `organizacion` y `perfiles` corren contra ambos backends; el de los demás
-  módulos se escribe en su fase.
+- **Fase 0:** los contratos de `calendario`, `organizacion`, `perfiles`, `empleados`, `usuarios`, `roles`, `auth` y
+  `vacaciones` corren contra ambos backends.
 - **Fase 1:** completa, salvo los modelos de EF, que se agregan con el módulo que los usa.
-- **Fase 2:** sesión y permisos listos. La auditoría registra las acciones de los módulos activos. Falta el alcance por
-  rol, que se porta con `empleados`.
+- **Fase 2:** completa: sesión, permisos, alcance por rol y auditoría de los módulos activos.
 - **Fase 3:** `calendario` activo en desarrollo y pasa el contrato. Desde el frontend funciona la lectura; falta crear,
   editar y borrar una fecha, y desactivar y reactivar el módulo.
 - **Fase 4:** `organizacion` activo en desarrollo y pasa el contrato. Desde el frontend funcionan la lectura de sus cuatro
   pantallas y el alta de departamentos; faltan las demás escrituras y el 409 al borrar un registro en uso.
 - **Fase 5:** `perfiles` activo en desarrollo y pasa el contrato. Falta probarlo desde el frontend.
+- **Fase 6:** `empleados` activo en desarrollo y pasa el contrato con cada rol. Falta probarlo desde el frontend.
+- **Fase 7:** `usuarios` activo en desarrollo y pasa el contrato. Falta probarlo desde el frontend.
+- **Fase 8:** `roles` activo en desarrollo; pasa el contrato y las pruebas de concurrencia. Falta probarlo desde el
+  frontend.
+- **Fase 9:** `auth` activo en desarrollo, con `/empleados/{id}/acceso`; pasa el contrato y las pruebas de concurrencia, y
+  entra una cuenta con hash antiguo. Desde el frontend funcionan entrar y salir; también cambiar y restablecer una
+  contraseña; faltan dar acceso y el bloqueo por intentos.
+- **Fase 10:** `vacaciones` activo en desarrollo; pasa el contrato y las pruebas de concurrencia. Desde el frontend
+  funcionan las consultas, el ajuste de saldo, solicitar y aprobar un paso; faltan la aprobación final, rechazar, cancelar y
+  los motivos.
+- **Fase 11A:** EF crea el mismo esquema y los mismos datos iniciales que Alembic, y toda la suite pasa sobre una base
+  creada solo con C#. `crear_primer_rh` y `seed_vacaciones` ya son comandos de la imagen. La base de desarrollo ya la
+  controla EF.
+- **Fase 11B:** se retiraron el reenvío, YARP y FastAPI. Todo levanta y pasa en una carpeta sin el proyecto de Python, y las
+  pruebas de contrato quedan como regresión, también en la CI. Lo que falta probar desde el frontend, según las fases
+  anteriores, sigue pendiente.
 
 ## Contrato que no debe cambiar
 
 - **JSON:** `snake_case`; fechas con hora en UTC con `Z`; fechas sin hora como `YYYY-MM-DD`.
-- **Errores:** `{"detail": "..."}` con los códigos de `EXCEPCIONES_POR_ESTATUS` (`app/core/exceptions.py`).
+- **Errores:** `{"detail": "..."}` con los códigos de `ManejadorDeExcepciones` (`Core/Errores.cs`). Una ruta inexistente
+  responde 404 `Not Found` y un método inexistente, 405 `Method Not Allowed`, también sin sesión.
 - **Errores de validación:** 422 con una lista en `detail`. ASP.NET usa otro formato, hay que convertirlo.
   El frontend lee `loc` y `msg` de cada elemento.
 - **`PATCH`:** distingue un campo no enviado de uno enviado como `null` y exige al menos uno. En C# requiere un tipo
@@ -101,19 +115,30 @@ no permite referencias circulares entre proyectos.
 - **Sesiones:** se guarda el SHA-256 del token en hexadecimal, nunca el token.
 - **Fecha local:** `America/Tijuana`.
 
-## Reglas durante la convivencia
+**Diferencias aceptadas** (Python se refiere al backend anterior)
 
-1. Solo Alembic modifica el esquema hasta la fase 11.
-2. Un módulo activo en C# ya no recibe cambios en Python.
-3. CORS se responde en un solo lugar, para no duplicar cabeceras.
-4. Las pruebas de concurrencia corren contra un SQL Server real.
+- C# responde 422 a una fecha enviada como número y a un entero enviado como texto o booleano; Python
+  los convierte. El frontend no los envía.
+- **Correos:** C# aplica las reglas de `email-validator` sin la librería. Responde 422 a `Ana <ana@certus.mx>`, del que
+  Python extrae el correo; usa un solo mensaje, sin el motivo; no revisa la dirección de escritura en dominios árabes o
+  hebreos; y lista una cuenta con un correo inválido ya guardado, que en Python haría fallar el listado.
+- **Roles:** C# bloquea el rol antes de cambiarlo, asignarlo o darlo de baja. Python no, así que dos cambios simultáneos
+  pueden pisarse. En `PUT /roles/empleados/{id}`, sin permiso C# responde 403 aunque los datos sean inválidos; Python, 422.
+- **Auth:** C# abre la sesión solo si la contraseña sigue siendo la que verificó; en Python, la de quien entra mientras RH
+  la restablece puede quedar abierta. `POST /auth/login/token` no se portó: solo lo usaba la documentación de FastAPI.
+- **Vacaciones:** C# bloquea al empleado también al cancelar. Python no, así que cancelar mientras se solicita o se ajusta
+  el saldo de esa persona puede responder 500, sin guardar nada. C# solo acepta `true` o `false` en los campos booleanos;
+  Python convierte textos y números.
 
-## Riesgos y pendientes
+## Volver a Python
 
-- Las pruebas de API actuales no sirven directamente contra C#: sustituyen dependencias internas de FastAPI. Por eso la
-  fase 0 es indispensable.
-- Falta revisar qué respuestas usa el frontend en cada módulo; se hace al empezar su fase. El formato de los errores ya se
-  revisó (`certus-intern-fe/src/core/http/interceptors.ts`).
-- Falta revisar en detalle las reglas de cada módulo; se hace al empezar su fase.
-- Al desplegar: definir `PROXIES_CONFIABLES` con la red del proxy; sin ella, la auditoría guarda la IP del proxy.
-- Antes de empezar: confirmar quién mantendrá el sistema, si hay una plantilla de la empresa y dónde se desplegará.
+Es posible mientras `Inicial` sea la única migración de EF: Python lee el mismo esquema. Por eso conviene conservar su última
+imagen y su proyecto hasta que C# lleve un tiempo estable en producción. La siguiente migración cierra esa vuelta.
+
+## Pendientes
+
+- Probar desde el frontend lo que falta, según el avance.
+- `test:contrato` del frontend todavía levanta el backend de Python; hay que apuntarlo a esta API.
+- Al desplegar: seguir [`despliegue.md`](despliegue.md) y definir `PROXIES_CONFIABLES`; sin ella, la auditoría guarda la IP del
+  proxy.
+- Confirmar quién mantendrá el sistema y dónde se desplegará.

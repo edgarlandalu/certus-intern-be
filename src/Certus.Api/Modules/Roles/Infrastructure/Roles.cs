@@ -1,6 +1,4 @@
-using System.Text.Json;
 using Certus.Api.Modules.Roles.Application;
-using Certus.Api.Modules.Roles.Domain;
 using Certus.Api.Modules.Usuarios.Infrastructure;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -9,25 +7,30 @@ namespace Certus.Api.Modules.Roles.Infrastructure;
 
 public sealed class Roles(CertusDbContext db) : IRoles
 {
-    public async Task<Rol?> RolDeUsuario(Guid idUsuario, CancellationToken cancelacion)
+    // Dura una petición, porque el servicio es Scoped: la siguiente vuelve a leer la base y aplica cualquier cambio.
+    private readonly Dictionary<Guid, RolAsignado?> _leidos = [];
+
+    public async Task<RolAsignado?> RolDeUsuario(Guid idUsuario, CancellationToken cancelacion)
+    {
+        if (!_leidos.TryGetValue(idUsuario, out var rol))
+        {
+            _leidos[idUsuario] = rol = await Leer(idUsuario, cancelacion);
+        }
+
+        return rol;
+    }
+
+    private async Task<RolAsignado?> Leer(Guid idUsuario, CancellationToken cancelacion)
     {
         var consulta =
             from usuario in db.Set<UsuarioModel>()
             join asignado in db.Set<RolEmpleadoModel>() on usuario.IdEmpleado equals asignado.IdEmpleado
-            join rol in db.Set<RolCatalogoModel>() on asignado.IdRol equals rol.Id
-            where usuario.Id == idUsuario && rol.Activo
-            select new
-            {
-                rol.RolBase,
-                Permisos = db.Set<PermisosRolModel>()
-                    .Where(cambio => cambio.IdRol == rol.Id)
-                    .OrderByDescending(cambio => cambio.Fecha)
-                    .Select(cambio => cambio.Permisos)
-                    .FirstOrDefault(),
-            };
+            join rol in db.DeRolesActivos() on asignado.IdRol equals rol.Id
+            where usuario.Id == idUsuario
+            select new { asignado.IdEmpleado, Rol = rol };
 
         return await consulta.SingleOrDefaultAsync(cancelacion) is { } fila
-            ? new Rol(fila.RolBase, fila.Permisos is null ? null : JsonSerializer.Deserialize<string[]>(fila.Permisos))
+            ? new RolAsignado(fila.IdEmpleado, fila.Rol.ARol())
             : null;
     }
 }

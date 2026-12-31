@@ -1,4 +1,5 @@
 using Certus.Api.Modules.Calendario.Domain;
+using Certus.Api.Shared;
 
 namespace Certus.Api.Modules.Calendario.Application;
 
@@ -22,7 +23,7 @@ public sealed class EditarFecha(IFechasCalendario fechas)
             Titulo = cambios.Titulo ?? actual.Titulo,
             Fecha = cambios.Fecha ?? actual.Fecha,
             Tipo = cambios.Tipo ?? actual.Tipo,
-            Descripcion = cambios.Descripcion is { } descripcion ? descripcion.Valor : actual.Descripcion,
+            Descripcion = cambios.Descripcion.O(actual.Descripcion),
         };
         return await fechas.Actualizar(editada, cancelacion)
             ? FechaCalendarioDto.De(editada)

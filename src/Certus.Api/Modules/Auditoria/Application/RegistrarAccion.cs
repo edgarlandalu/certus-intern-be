@@ -12,9 +12,16 @@ public interface IRegistrosAuditoria
 // rastro se pierde. Compartir la transacción si la auditoría debe ser completa por ley.
 public sealed class RegistrarAccion(IRegistrosAuditoria registros, TimeProvider reloj)
 {
-    public Task Ejecutar(string accion, Guid registro, Guid idAutor, string? ip, CancellationToken cancelacion) =>
+    public Task Ejecutar(
+        string accion, string? registro, string[] campos, Guid? idAutor, string? ip, CancellationToken cancelacion) =>
         registros.Crear(
             new RegistroAuditoria(
-                Guid.NewGuid(), reloj.GetUtcNow(), accion, idAutor, registro.ToString(), Campos: [], ip),
+                Guid.NewGuid(),
+                reloj.GetUtcNow(),
+                accion,
+                idAutor,
+                registro,
+                [.. campos.Order(StringComparer.Ordinal)],
+                ip),
             cancelacion);
 }

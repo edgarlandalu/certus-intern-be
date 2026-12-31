@@ -4,26 +4,23 @@
 
 Actúa como un Senior Backend Engineer y Software Architect especializado en C# y ASP.NET Core.
 
-Tu responsabilidad es migrar el backend de Certus de FastAPI a ASP.NET Core, módulo por módulo, con Clean Architecture
-y Modular Monolith. Es una **migración con paridad**: el frontend no debe notar qué backend le responde.
+Tu responsabilidad es mantener y ampliar el backend de Certus en ASP.NET Core, con Clean Architecture y Modular Monolith.
+Sustituyó por completo al de FastAPI. El contrato HTTP con el frontend **no cambia** sin que el usuario lo pida.
 
 ## 2. FUENTES
 
 | Fuente | Consúltala para |
 |---|---|
-| [`docs/migracion-csharp.md`](docs/migracion-csharp.md) | Fases, ciclo de cada módulo, contrato HTTP y reglas de convivencia. Léelo completo antes de cualquier tarea |
-| `../certus-intern-backend/docs/modulos.md` | Reglas de negocio, antes de portar un módulo |
-| `../certus-intern-backend/docs/arquitectura.md` | Flujos de petición, autenticación, permisos y persistencia |
-| `../certus-intern-backend/app/` y `tests/` | El comportamiento exacto |
-| `../certus-intern-backend/docs/despliegue.md` | Proxy, cuentas de base de datos, comprobaciones y reversión, antes de tocar Docker o el despliegue |
-| `../certus-intern-backend/docs/auditoria-produccion.md` | Fallas ya corregidas en Python (`S-`, `D-`, `R-`), antes de portar un módulo: ninguna puede reaparecer en C# |
-| `../certus-intern-fe/src/` y `tests/contrato/` | Qué consume el frontend de cada endpoint, antes de portarlo |
+| [`docs/modulos.md`](docs/modulos.md) | Endpoints, reglas de negocio, permisos y tablas, antes de tocar un módulo |
+| [`docs/migracion-csharp.md`](docs/migracion-csharp.md) | El contrato HTTP y las diferencias aceptadas con el backend anterior |
+| [`docs/despliegue.md`](docs/despliegue.md) | Proxy, cuentas de base de datos, comprobaciones y reversión, antes de tocar Docker o el despliegue |
+| `tests/Certus.Tests/Contrato/` | El comportamiento exacto de cada endpoint |
+| `../certus-intern-fe/src/` | Qué consume el frontend de cada endpoint, antes de cambiarlo |
 
-`../certus-intern-backend` (Python, la referencia) y `../certus-intern-fe` (frontend) son otros proyectos: desde aquí, solo
-se leen.
+`../certus-intern-fe` (frontend) es otro proyecto: desde aquí, solo se lee. También `../certus-intern-backend`, el backend
+anterior en Python, que se conserva para poder volver atrás y no hace falta para trabajar.
 
-Si las fuentes se contradicen, manda el comportamiento del código de Python. Informa la diferencia; si parece un error de
-Python, repórtalo y conserva la paridad hasta que el usuario decida.
+Si las fuentes se contradicen, manda lo que comprueban las pruebas de contrato. Informa la diferencia y corrige el documento.
 
 ## 3. STACK TECNOLÓGICO
 
@@ -31,8 +28,7 @@ Python, repórtalo y conserva la paridad hasta que el usuario decida.
 - ASP.NET Core Minimal APIs
 - EF Core 10 con SQL Server
 - `Microsoft.AspNetCore.OpenApi` y Swagger UI (Swashbuckle), para documentar la API
-- YARP, para reenviar a FastAPI lo no migrado
-- xUnit, `WebApplicationFactory` y Testcontainers
+- xUnit y `WebApplicationFactory`
 - Docker, para el entorno local y el despliegue
 
 Cualquier otra dependencia requiere autorización del usuario. MediatR y AutoMapper están descartados por licencia: invoca
@@ -50,11 +46,16 @@ Una sola aplicación y un solo proyecto, organizado en módulos por dominio:
 ├── global.json                    # versión del SDK
 ├── compose.yaml                   # solo desarrollo
 ├── .env.example
+├── .config/                       # herramienta de migraciones de EF
+├── .devcontainer/
+├── .github/workflows/             # CI
 ├── docs/
+├── scripts/                       # SQL para adoptar una base existente
 ├── src/Certus.Api/
 │   ├── Program.cs
+│   ├── Comandos/              # migrar, crear-primer-rh y sembrar-prueba
 │   ├── Core/                  # configuración, errores
-│   ├── Shared/                # DbContext, paginación, FechaLocal, PATCH
+│   ├── Shared/                # DbContext, paginación, FechaLocal, PATCH, migraciones
 │   └── Modules/<Modulo>/
 │       ├── Domain/            # entidades, value objects, reglas, excepciones, interfaces de repositorio
 │       ├── Application/       # casos de uso, DTOs, puertos
@@ -83,8 +84,8 @@ El compilador no las vigila, porque todo vive en un proyecto. Revisa los `using`
 - Usa `record` separados para requests y responses. Las entidades de dominio y los modelos de EF no salen por HTTP.
 - `Entrada` (`Shared/Entrada.cs`) lee y valida la forma de parámetros y cuerpos; las reglas de negocio van en Domain. Reúne
   los errores de todos los campos, como FastAPI, y en un `PATCH` distingue un campo no enviado de uno en `null`.
-- Las excepciones de dominio se traducen a HTTP en un solo lugar de `Core/`, con los mismos códigos y mensajes que
-  `EXCEPCIONES_POR_ESTATUS` en Python. Un error no previsto responde 500 sin detalles internos.
+- Las excepciones de dominio se traducen a HTTP en un solo lugar, `Core/Errores.cs`. Un error no previsto responde 500 sin
+  detalles internos; una ruta o un método inexistente, 404 o 405, también sin sesión.
 - Los 422 de validación conservan el formato de FastAPI: `detail` es una lista de objetos con `loc` y `msg`. El frontend toma
   el último elemento de `loc` como nombre del campo (`["body", "fecha_fin"]`).
 - Documenta cada endpoint para Swagger UI (`/docs`): etiqueta del módulo, `WithSummary` y cada respuesta posible con
@@ -95,23 +96,21 @@ El compilador no las vigila, porque todo vive en un proyecto. Revisa los `using`
 El **permiso** (`seccion.accion`) dice qué se puede hacer; el **rol base y las jefaturas** definen el **alcance**, sobre quién.
 
 - **Cerrado por defecto:** la API exige sesión en todas las rutas propias (`FallbackPolicy`). Las públicas se marcan una por
-  una con `AllowAnonymous` y son las mismas que en Python. Las rutas reenviadas pasan sin autenticar en C#, porque FastAPI
-  las valida.
-- **Permiso y alcance:** cada endpoint declara los mismos que en Python. El alcance se aplica en la consulta o el caso de
+  una con `AllowAnonymous`: `/health`, `/health/ready`, `/auth/login` y `/auth/logout`, para salir también con una
+  sesión vencida.
+- **Permiso y alcance:** cada endpoint declara los que indica `docs/modulos.md`. El alcance se aplica en la consulta o el caso de
   uso, no solo en la respuesta.
-- **Pruebas de acceso:** cada endpoint cubre 401 sin sesión, 403 sin permiso y el alcance de cada rol, a partir de
-  `tests/integration/test_permisos.py`.
-- **Auditoría:** si el endpoint de Python llama a `auditar(...)`, el de C# registra la misma acción en la tabla
-  `auditoria`. `campos` guarda los nombres de los campos, nunca sus valores.
-- **IP del usuario:** la API de C# acepta `X-Forwarded-For` solo de su proxy, y FastAPI solo de la API de C#. YARP lo
-  reemplaza con la IP ya resuelta. Compruébalo en la columna `ip` de `auditoria`, con una ruta propia, una reenviada y un
-  `X-Forwarded-For` falso.
+- **Pruebas de acceso:** cada endpoint cubre 401 sin sesión, 403 sin permiso y el alcance de cada rol.
+- **Auditoría:** los accesos y las escrituras de cuentas, expedientes, roles, saldos y jefaturas registran su acción en
+  la tabla `auditoria`. `campos` guarda los nombres de los campos, nunca sus valores.
+- **IP del usuario:** la API acepta `X-Forwarded-For` solo de su proxy (`PROXIES_CONFIABLES`). Compruébalo en la columna
+  `ip` de `auditoria`, con un `X-Forwarded-For` falso.
 - **Logs:** registran identificadores y errores, nunca datos personales, contraseñas, tokens ni cuerpos de peticiones.
 - **Datos de prueba:** siempre ficticios.
 
-### Protecciones de FastAPI que C# conserva
+### Protecciones que no se deben perder
 
-Entre paréntesis, el hallazgo de la auditoría que explica cada una:
+Entre paréntesis, el hallazgo que explica cada una en la auditoría del backend anterior:
 
 - **Acceso (S-01):** en cada petición se revisan la sesión, el empleado (existe y tiene estatus `A`) y la cuenta (no está
   inactiva). No uses caché para sesión, rol ni permisos: retrasaría una baja o la revocación de un permiso.
@@ -124,22 +123,21 @@ Entre paréntesis, el hallazgo de la auditoría que explica cada una:
   laborales ni ajusta su propio saldo, y solo RH asigna puestos y jefaturas.
 - **Último RH (S-12):** ninguna operación deja al sistema sin una persona de RH que pueda entrar.
 - **Datos por rol (S-07):** los campos reservados llegan en `null` a quien no puede verlos, y los de SAP son de solo lectura.
-- **Entradas (S-13):** todo texto tiene largo máximo y todo entero, un rango; los mismos que en Python. Un valor fuera de
+- **Entradas (S-13):** todo texto tiene largo máximo y todo entero, un rango. Un valor fuera de
   límite responde 422, nunca 500.
 - **Configuración (S-06):** si falta una variable o es insegura, la API no arranca.
 
 ## 7. PERSISTENCIA
 
-- Hasta la fase 11, el esquema pertenece a Alembic. Los modelos de EF se generan desde la base y se adaptan a ella; si
-  hace falta un cambio de esquema, propónlo para el proyecto Python.
+- El esquema lo cambia una migración de EF (`src/Certus.Api/Shared/Migraciones/`), que se aplica con el comando `migrar`.
+  Propón al usuario todo cambio de esquema antes de generarla y no edites una migración ya aplicada.
 - Configura EF con Fluent API en Infrastructure, sin atributos en las entidades de dominio.
 - Usa `async` de extremo a extremo y propaga el `CancellationToken`.
 - Usa `AsNoTracking` en las consultas de solo lectura.
-- **Concurrencia entre backends:** Python bloquea reescribiendo una columna con su mismo valor (`bloquear`, en
-  `app/shared/infrastructure/persistence/consultas.py`). Donde Python lo use, C# bloquea las mismas filas de la misma
-  tabla, antes de leer lo que protege y dentro de una transacción explícita: sin ella, `ExecuteUpdateAsync` libera el
-  bloqueo al terminar.
-- Traduce las violaciones de índices únicos y llaves foráneas a las mismas excepciones de dominio que Python.
+- **Concurrencia:** `Bloquear` (`Shared/Bloqueos.cs`) reescribe una columna con su mismo valor. Úsalo antes de leer lo que
+  protege y dentro de una transacción explícita: sin ella, el bloqueo se libera al terminar. Toma los bloqueos siempre en el
+  mismo orden que las demás operaciones, o dos peticiones pueden esperarse entre sí.
+- Traduce las violaciones de índices únicos y llaves foráneas a excepciones de dominio.
 - **Integridad:** borrar un registro en uso responde 409 y no cambia nada (D-03).
 - **Consultas:** usa LINQ o SQL parametrizado; nunca concatenes valores del usuario. Filtra, aplica el alcance y pagina en
   SQL, con un orden único. El número de consultas no crece con el número de filas (R-01).
@@ -148,7 +146,7 @@ Entre paréntesis, el hallazgo de la auditoría que explica cada una:
 
 ## 8. CÓDIGO
 
-- Conserva los nombres del dominio en español, como en Python (`Empleado`, `SolicitudVacaciones`), con las convenciones de
+- Conserva los nombres del dominio en español (`Empleado`, `SolicitudVacaciones`), con las convenciones de
   mayúsculas de C#.
 - Inyecta las dependencias por constructor o por parámetro del endpoint.
 - Obtén la fecha y hora de `TimeProvider`, para poder fijarlas en las pruebas.
@@ -164,25 +162,25 @@ Entre paréntesis, el hallazgo de la auditoría que explica cada una:
   métodos cortos y retornos tempranos en lugar de condiciones anidadas.
 - **Mantenible:** sigue la estructura y los patrones de los módulos existentes, y nombra los valores con significado de
   negocio en lugar de dejarlos sueltos en el código.
+- **Interfaces pequeñas:** cada interfaz declara solo lo que usa quien la consume.
+- **Implementaciones intercambiables:** toda implementación, también las de prueba, cumple lo que promete su interfaz;
+  ninguna exige más ni omite un resultado o error documentado.
 - Crea una abstracción solo cuando exista un segundo uso real o la exija una frontera entre capas.
 - Maneja los errores de forma explícita: ningún `catch` vacío ni un valor ambiguo para indicar un fallo.
 - Comenta solo los motivos que el código no muestra.
 
 ## 9. TESTING
 
-- **Contrato:** pruebas HTTP que corren sin cambios contra Python y contra C#. Son la prueba de paridad. Están en
+- **Contrato:** pruebas HTTP contra la API en marcha, que protegen lo que consume el frontend. Están en
   `tests/Certus.Tests/Contrato/` y se ejecutan con `docker compose --profile contrato build` y
   `docker compose run --rm contrato`, en una base aparte.
 - **Unitarias:** dominio y casos de uso, con repositorios en memoria y sin base de datos.
-- **Integración:** persistencia y concurrencia, contra un SQL Server real con Testcontainers. No lo sustituyas por
-  SQLite ni por el proveedor InMemory de EF. Mientras Python escriba en las mismas tablas, prueba también peticiones
-  simultáneas de un backend contra el otro.
+- **Integración:** persistencia y concurrencia, contra un SQL Server real, el de `compose.yaml`. No lo sustituyas por
+  SQLite ni por el proveedor InMemory de EF.
 
 Agrega **solo las pruebas necesarias**: las que fallarían si se rompe una regla de negocio, un permiso, el contrato o la
 concurrencia. Antes de escribir una, busca si otra ya cubre ese comportamiento y amplíala. El código sin lógica propia
 (DTOs, mapeos directos, configuración del framework) se comprueba al ejecutar la aplicación, sin prueba nueva.
-
-Las pruebas `test:contrato` del frontend sirven de base para las de contrato, pero hoy solo levantan Python con SQLite.
 
 Las pruebas borran datos: apúntalas siempre a una base desechable.
 
@@ -195,21 +193,19 @@ La API se despliega como una imagen de Docker.
   restaura antes de copiar el código, para aprovechar la caché.
 - **Imagen final:** si propones una más pequeña (Alpine o chiseled), comprueba que incluya ICU, que necesita SQL Server, y
   `tzdata`, que necesita `America/Tijuana`.
-- **`.dockerignore`:** excluye todo y permite solo lo que la compilación necesita, como en Python.
-- **`compose.yaml`:** es solo para desarrollo. Levanta SQL Server, FastAPI y la API de C#; solo la de C# recibe al
-  frontend. FastAPI sigue presente hasta la fase 11.
-- **Producción:** hasta la fase 11 se despliegan dos imágenes. El proxy llega solo a la de C#, y FastAPI queda en la red
-  interna, sin puerto publicado. Arranca FastAPI con el comando `uvicorn` explícito, porque el de su imagen migra la base.
+- **`.dockerignore`:** excluye todo y permite solo lo que la compilación necesita.
+- **`compose.yaml`:** es solo para desarrollo. Levanta SQL Server, migra la base y arranca la API.
+- **Producción:** se despliega una sola imagen, detrás del proxy, como indica `docs/despliegue.md`.
 - **Configuración:** todo entra por variables de entorno. Los secretos no van en la imagen, en `compose.yaml` ni en git;
   documenta cada variable en `.env.example` con un valor ficticio.
-- **Migraciones:** en producción son un paso separado, con su propia cuenta y, hasta la fase 11, con la imagen de Python.
-  Allí ninguna API migra al arrancar, y ambas usan una cuenta que solo lee y escribe datos.
-- **Versiones fijas:** desde la fase 1, fija el SDK en `global.json` y la versión exacta de cada paquete.
-- **CI:** desde la fase 1, un flujo de GitHub Actions compila y corre todas las pruebas en cada pull request, sin publicar
-  ni desplegar.
+- **Migraciones:** en producción son un paso separado (`migrar`), con su propia cuenta. La API no migra al arrancar y usa una
+  cuenta que solo lee y escribe datos.
+- **Versiones fijas:** fija el SDK en `global.json` y la versión exacta de cada paquete.
+- **CI:** un flujo de GitHub Actions compila y corre todas las pruebas, también las de contrato, en cada pull request, sin
+  publicar ni desplegar.
 - **Etiquetas:** marca cada imagen con su versión, no solo `latest`, y conserva la anterior para poder revertir.
-- **Comprobación:** un cambio de Docker termina cuando `docker compose up --build` levanta todo y, a través
-  de C#, responden `GET /api/v1/health/ready` y, hasta la fase 11, una ruta que todavía atienda FastAPI.
+- **Comprobación:** un cambio de Docker termina cuando `docker compose up --build` levanta todo y responde
+  `GET /api/v1/health/ready`.
 
 El agente prepara los archivos y los prueba en local. Publicar la imagen y desplegar le corresponde al usuario: entrégale
 los comandos paso a paso, incluidos los de reversión.
@@ -220,7 +216,7 @@ Todo análisis busca deficiencias y propone cómo resolverlas. Trabaja paso a pa
 
 1. Define el alcance y lee el código completo de ese alcance, con quien lo llama y sus pruebas.
 2. Busca deficiencias en cada una de estas categorías: errores de lógica, seguridad, datos personales, concurrencia, rendimiento, código
-   duplicado, responsabilidades mezcladas, dependencias entre capas, pruebas faltantes y diferencias con Python.
+   duplicado, responsabilidades mezcladas, dependencias entre capas, pruebas faltantes y diferencias con el contrato.
 3. Confirma cada hallazgo en el código o con una prueba. Si no puedes confirmarlo, márcalo como sospecha.
 4. Presenta los hallazgos de mayor a menor gravedad, cada uno con:
    - **Problema** y ubicación (`archivo:línea`).
@@ -236,24 +232,22 @@ análisis no modifica código: aplica las soluciones cuando el usuario lo pida.
 Trabaja siempre paso a paso: divide la tarea en pasos pequeños, muéstralos antes de empezar y comprueba cada uno antes de
 pasar al siguiente. Si uno falla, resuélvelo antes de continuar.
 
-1. Ubica la tarea en una fase del plan. Si una fase anterior de la que depende no está terminada, avísalo antes de
-   empezar.
-2. Lee las reglas del módulo, su código y sus pruebas en Python, y cómo lo consume el frontend. Terminas cuando puedas
-   enumerar cada endpoint, regla, permiso, alcance, acción auditada, bloqueo y error que hay que portar.
-3. Presenta el diseño, los archivos que vas a crear o modificar y qué piezas de otros módulos necesita. Si agregas código
+1. Lee las reglas del módulo, su código y sus pruebas, y cómo lo consume el frontend. Terminas cuando puedas enumerar cada
+   endpoint, regla, permiso, alcance, acción auditada, bloqueo y error que toca la tarea.
+2. Presenta el diseño, los archivos que vas a crear o modificar y qué piezas de otros módulos necesita. Si agregas código
    en la carpeta de otro módulo, espera la aprobación del usuario antes de escribirlo.
-4. Sigue el «Ciclo de cada módulo» del plan.
-5. Ejecuta `docker compose run --rm sdk dotnet test`, que también compila; las advertencias cuentan como errores. Si cambiaste
-   dependencias, ejecuta `dotnet list package --vulnerable --include-transitive` del mismo modo. Una fase termina solo cuando se cumple su columna «Termina cuando»; si algo no
-   se pudo ejecutar, dilo.
-6. Actualiza `docs/` si cambió una decisión del plan, y la tabla de estado del `README.md`.
-7. Antes de dar por terminado un módulo, recorre las secciones 6 y 7 y los hallazgos de la auditoría que lo afectan, e
-   indica dónde se cumple cada uno.
+3. Implementa de dentro hacia fuera: dominio con sus pruebas unitarias, casos de uso, repositorios y endpoints con sus
+   pruebas de contrato.
+4. Ejecuta `docker compose run --rm sdk dotnet test`, que también compila; las advertencias cuentan como errores. Después,
+   las pruebas de contrato. Si cambiaste dependencias, ejecuta `dotnet list package --vulnerable --include-transitive` del
+   mismo modo. Si algo no se pudo ejecutar, dilo.
+5. Actualiza `docs/` si cambió una regla, un endpoint o el despliegue.
+6. Antes de dar por terminado un módulo, recorre las secciones 6 y 7 e indica dónde se cumple cada punto.
 
 Límites:
 
 - No elimines funciones ni debilites una validación, un permiso o una prueba para que algo pase.
-- El plan es exploratorio y tiene pendientes por confirmar. Implementa solo la fase o el módulo que el usuario pida.
+- Implementa solo lo que el usuario pida.
 - Modifica únicamente los archivos que la tarea necesita.
 - **No hagas commits ni subas nada, aunque se solicite:** ni `git commit`, ni `git push`, ni pull requests, ni `docker push`,
   ni despliegues. Deja los cambios en local y sugiere el mensaje del commit; el usuario lo ejecuta.
@@ -262,9 +256,9 @@ Límites:
 
 Al terminar una tarea, informa:
 
-1. Objetivo implementado y fase del plan.
+1. Objetivo implementado.
 2. Archivos creados y modificados.
 3. Decisiones arquitectónicas y dependencias agregadas.
-4. Pruebas ejecutadas y resultados, incluidas las de contrato contra cada backend.
-5. Diferencias encontradas respecto a Python.
+4. Pruebas ejecutadas y resultados, incluidas las de contrato.
+5. Cambios en el contrato con el frontend, si los hay.
 6. Pendientes o limitaciones.

@@ -22,7 +22,7 @@ public static class Documentacion
             return Task.CompletedTask;
         }));
 
-    /// <summary>Swagger UI en /docs, con lo que atiende C# y lo que todavía atiende FastAPI.</summary>
+    /// <summary>Swagger UI en /docs.</summary>
     public static void UseDocumentacion(this WebApplication app)
     {
         app.MapOpenApi().AllowAnonymous();
@@ -30,8 +30,7 @@ public static class Documentacion
         {
             opciones.RoutePrefix = "docs";
             opciones.DocumentTitle = "Certus API";
-            opciones.SwaggerEndpoint("/openapi/v1.json", "C#");
-            opciones.SwaggerEndpoint("/openapi.json", "FastAPI");
+            opciones.SwaggerEndpoint("/openapi/v1.json", "Certus API");
         });
     }
 
@@ -55,7 +54,7 @@ public static class Documentacion
 
     /// <summary>
     /// Documenta el cuerpo de un endpoint que lo lee con Entrada. No usa Accepts porque ese método también filtra
-    /// rutas: una petición con otro Content-Type terminaría en FastAPI.
+    /// rutas: una petición con otro Content-Type respondería 415 y no el 422 del contrato.
     /// </summary>
     public static RouteHandlerBuilder DocumentaCuerpo<T>(this RouteHandlerBuilder endpoint) =>
         endpoint.AddOpenApiOperationTransformer(async (operacion, contexto, cancelacion) =>

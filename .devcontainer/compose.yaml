@@ -1,4 +1,4 @@
-# Contenedor de desarrollo de VS Code. Se suma a ../compose.yaml y comparte su red: la base es `db` y FastAPI, `fastapi`.
+# Contenedor de desarrollo de VS Code. Se suma a ../compose.yaml y comparte su red: la base es `db`.
 services:
   devcontainer:
     # Toma de `api` las variables de entorno, para no repetir aquí la conexión.

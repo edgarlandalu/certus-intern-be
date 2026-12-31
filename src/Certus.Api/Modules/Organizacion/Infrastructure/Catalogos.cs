@@ -9,20 +9,20 @@ public sealed class Departamentos(CertusDbContext db) : Repositorio<Departamento
 {
     protected override Exception Duplicado() => new NombreRegistradoException("departamento");
 
-    protected override Exception EnUso() => new CatalogoEnUsoException("El departamento");
+    protected override Exception EnUso(Guid id) => new CatalogoEnUsoException("El departamento");
 }
 
 public sealed class Puestos(CertusDbContext db) : Repositorio<Puesto>(db)
 {
     protected override Exception Duplicado() => new NombreRegistradoException("puesto");
 
-    protected override Exception EnUso() => new CatalogoEnUsoException("El puesto");
+    protected override Exception EnUso(Guid id) => new CatalogoEnUsoException("El puesto");
 }
 
 /// <summary>Las oficinas admiten nombres repetidos.</summary>
 public sealed class Oficinas(CertusDbContext db) : Repositorio<Oficina>(db)
 {
-    protected override Exception EnUso() => new CatalogoEnUsoException("La oficina");
+    protected override Exception EnUso(Guid id) => new CatalogoEnUsoException("La oficina");
 }
 
 public sealed class CatalogosConfiguration
@@ -37,6 +37,7 @@ public sealed class CatalogosConfiguration
         tabla.Property(d => d.Id).HasColumnName("id").ValueGeneratedNever();
         tabla.Property(d => d.Nombre).HasColumnName("nombre").HasMaxLength(LargoNombre).IsUnicode(false);
         tabla.Property(d => d.Descripcion).HasColumnName("descripcion").HasMaxLength(LargoDescripcion).IsUnicode(false);
+        tabla.HasIndex(d => d.Nombre).IsUnique().HasDatabaseName("uq_departamentos_nombre");
     }
 
     public void Configure(EntityTypeBuilder<Puesto> tabla)
@@ -46,6 +47,7 @@ public sealed class CatalogosConfiguration
         tabla.Property(p => p.Nombre).HasColumnName("nombre").HasMaxLength(LargoNombre).IsUnicode(false);
         tabla.Property(p => p.Nivel).HasColumnName("nivel");
         tabla.Property(p => p.Descripcion).HasColumnName("descripcion").HasMaxLength(LargoDescripcion).IsUnicode(false);
+        tabla.HasIndex(p => p.Nombre).IsUnique().HasDatabaseName("uq_puestos_nombre");
     }
 
     public void Configure(EntityTypeBuilder<Oficina> tabla)
