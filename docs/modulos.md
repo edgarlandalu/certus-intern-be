@@ -312,8 +312,8 @@ Reúne en una consulta los descansos obligatorios, las fechas que registra RH y 
 
 ## horarios
 
-Define horarios reutilizables que cumplen la LFT, los asigna a las personas y muestra el de cada una. Falta que vacaciones los use; el
-avance está en su [plan](planes/horarios-desarrollo.md).
+Define horarios reutilizables que cumplen la LFT, los asigna a las personas y muestra el de cada una. Vacaciones cuenta los días con ellos.
+El avance está en su [plan](planes/horarios-desarrollo.md).
 
 | Método | Ruta | Requiere |
 |---|---|---|
@@ -372,6 +372,7 @@ Lleva el saldo, las solicitudes de vacaciones y permisos, y su aprobación por n
 | Método | Ruta | Requiere |
 |---|---|---|
 | GET | `/vacaciones/saldo` | Alcance; el propio |
+| GET | `/vacaciones/estimado?desde=&hasta=` | Alcance; el propio. Devuelve `{"dias"}` |
 | GET | `/vacaciones/solicitudes` | Alcance; las propias, o todas con `vacaciones.ver_todas` |
 | POST | `/vacaciones/solicitudes` | Alcance; con `id_motivo` es un permiso |
 | GET | `/vacaciones/pendientes` | Alcance; lo que me toca aprobar |
@@ -418,7 +419,11 @@ Para cancelar una aprobada hace falta `vacaciones.cancelar_aprobadas` y que el s
 
 ### Días y saldo
 
-- Se cuentan de **lunes a sábado**, sin descansos oficiales. Máximo 366 días naturales por solicitud.
+- Se cuentan los días que trabaja la persona según su [horario](#horarios), sin descansos oficiales. Una fecha sin horario se cuenta de
+  **lunes a sábado**. Máximo 366 días naturales por solicitud.
+- `/vacaciones/estimado` usa el mismo conteo, también para permisos. Devuelve 0 si no trabaja ninguno de esos días y no revisa el saldo, los
+  topes ni si las fechas ya pasaron. El frontend debe mostrar este número en lugar de calcularlo.
+- Cambiar un horario no recalcula las solicitudes ya creadas.
 - Días por año de servicio cumplido, según la LFT: 12, 14, 16, 18 y 20 los primeros cinco; después, 2 más por cada cinco
   años. Durante el primer año el saldo es 0.
 - **Disponible** = días de todos los años cumplidos + movimientos − días de vacaciones pendientes.

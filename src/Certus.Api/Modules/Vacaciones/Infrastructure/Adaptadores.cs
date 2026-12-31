@@ -1,5 +1,6 @@
 using Certus.Api.Modules.Calendario.Domain;
 using Certus.Api.Modules.Empleados.Domain;
+using Certus.Api.Modules.Horarios.Domain;
 using Certus.Api.Modules.Organizacion.Infrastructure;
 using Certus.Api.Modules.Roles.Application;
 using Certus.Api.Modules.Roles.Domain;
@@ -8,6 +9,7 @@ using Certus.Api.Modules.Vacaciones.Application;
 using Certus.Api.Modules.Vacaciones.Domain;
 using Certus.Api.Shared;
 using Microsoft.EntityFrameworkCore;
+using UsuarioActual = Certus.Api.Modules.Vacaciones.Domain.UsuarioActual;
 
 namespace Certus.Api.Modules.Vacaciones.Infrastructure;
 
@@ -38,6 +40,16 @@ public sealed class Descansos(IFechasCalendario fechas) : IDescansos
             .Select(fecha => fecha.Fecha);
         return deLey.Concat(registrados).ToHashSet();
     }
+}
+
+public sealed class HorariosDePersonas(IAsignaciones asignaciones) : IHorariosDePersonas
+{
+    public async Task<IReadOnlyDictionary<DateOnly, bool>> Trabaja(
+        Guid idEmpleado, DateOnly desde, DateOnly hasta, CancellationToken cancelacion) =>
+        (await asignaciones.DePersonas([idEmpleado], cancelacion))[idEmpleado]
+            .Entre(desde, hasta)
+            .Where(dia => dia.Origen is not OrigenHorario.SIN_HORARIO)
+            .ToDictionary(dia => dia.Fecha, dia => dia.Jornada is not null);
 }
 
 public sealed class Plantilla(CertusDbContext db) : IPlantilla

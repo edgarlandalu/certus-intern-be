@@ -44,6 +44,15 @@ public static class VacacionesEntrada
         return new NuevaSolicitud(new PeriodoSolicitado(inicio!.Value, fin!.Value), comentario, idMotivo);
     }
 
+    public static PeriodoSolicitado LeerPeriodo(string? desde, string? hasta)
+    {
+        var entrada = Entrada.DeParametros();
+        var periodo = new PeriodoSolicitado(
+            entrada.ParametroFecha("desde", desde), entrada.ParametroFecha("hasta", hasta));
+        entrada.Validar();
+        return periodo;
+    }
+
     public static async Task<string> LeerRechazo(HttpRequest peticion, CancellationToken cancelacion)
     {
         var entrada = await Entrada.DelCuerpo(peticion, cancelacion);

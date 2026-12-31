@@ -10,7 +10,7 @@ public sealed class Solicitar(
     ISolicitudes solicitudes,
     IMotivosPermiso motivos,
     IPlantilla plantilla,
-    IDescansos descansos,
+    ContarDias contarDias,
     ConsultarSaldo consultarSaldo,
     ITransacciones transacciones,
     TimeProvider reloj)
@@ -20,7 +20,11 @@ public sealed class Solicitar(
         var motivo = datos.IdMotivo is { } idMotivo ? await MotivoDisponible(idMotivo, cancelacion) : null;
         var periodo = datos.Periodo;
         periodo.Validar(reloj.Hoy(), esPermiso: motivo is not null);
-        var dias = periodo.ContarLaborables(await descansos.Entre(periodo.Inicio, periodo.Fin, cancelacion));
+        var dias = await contarDias.Ejecutar(usuario.IdEmpleado, periodo, cancelacion);
+        if (dias == 0)
+        {
+            throw new VacacionesInvalidasException("El rango no incluye ningún día laborable");
+        }
 
         // Antes del bloqueo: leer a otros empleados con uno bloqueado haría que dos solicitudes se esperen entre sí.
         var ruta = await DefinirRuta(usuario, exigirAlta: motivo is null, cancelacion);

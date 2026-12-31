@@ -453,7 +453,7 @@ public sealed class VacacionesContrato
         };
         var deTodos = new[]
         {
-            ("GET", "vacaciones/saldo"), ("GET", Solicitudes), ("POST", Solicitudes), ("GET", "vacaciones/pendientes"),
+            ("GET", "vacaciones/saldo"), ("GET", "vacaciones/estimado"), ("GET", Solicitudes), ("POST", Solicitudes), ("GET", "vacaciones/pendientes"),
             ("GET", Motivos), ("POST", $"{Solicitud}/aprobar"), ("POST", $"{Solicitud}/rechazar"), ("POST", $"{Solicitud}/cancelar"),
         };
 
@@ -544,6 +544,62 @@ public sealed class VacacionesContrato
             });
             Assert.Equal([200, 201, 201, 201, 201, 409, 409], codigos);
         }
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
+    public async Task Los_dias_se_cuentan_con_el_horario_de_la_persona(string url)
+    {
+        using var rh = await Backend.Como(url, Rh);
+        var (_, _, ana, _, _, _) = await CrearEquipo(url);
+        var hoy = TimeProvider.System.Hoy();
+        var dias = Enumerable.Range(1, 5).Select(
+            dia => new { dia, entrada = "08:00", salida = "16:30", minutos_descanso = 30, descanso_cuenta = false });
+        var horario = (await rh.Enviar("POST", "horarios/", Json(new { nombre = Unico(), desde = hoy, dias })).Espera(201)).Id();
+        Assert.Equal(6, await Semana(0)); // Sin horario, de lunes a sábado.
+
+        var asignacion = (await rh.Enviar("POST", "horarios/asignaciones", Json(new
+        {
+            id_horario = horario, empleados = new[] { ana.Id }, desde = hoy, motivo = "Ingreso",
+        })).Espera(201))[0].Id();
+        Assert.Equal(5, await Semana(1));
+        var sabado = Lunes(2).AddDays(5);
+        var permiso = await CrearMotivo(rh, Unico(), conGoce: true);
+        await Pedir(ana, sabado, sabado, motivo: permiso).Rechaza(422, "El rango no incluye ningún día laborable");
+        Assert.Equal(0, await Estimado(sabado, sabado));
+
+        var miercoles = Lunes(2).AddDays(2);
+        await rh.Enviar(
+            "PUT", $"horarios/empleados/{ana.Id}/dias/{miercoles:yyyy-MM-dd}", """{"descansa":true,"motivo":"Trámite"}""").Espera(200);
+        Assert.Equal(4, await Semana(2));
+
+        // Al borrar la asignación deja de contar, pero las solicitudes ya creadas conservan sus días.
+        await rh.Enviar("DELETE", $"horarios/asignaciones/{asignacion}", """{"motivo":"Se capturó mal"}""").Espera(204);
+        Assert.Equal(6, await Semana(3));
+        Igual(Saldo(12, 14, apartados: 6 + 5 + 4 + 6), await SaldoDe(ana));
+
+        // El estimado no exige que las fechas se puedan pedir, pero sí un rango válido.
+        Assert.Equal(1, await Estimado(new DateOnly(2001, 1, 2), new DateOnly(2001, 1, 2)));
+        await ana.Cliente.Enviar("GET", "vacaciones/estimado?desde=2027-06-02&hasta=2027-06-01")
+            .Rechaza(422, "La fecha final no puede ser anterior a la inicial");
+        await ana.Cliente.Enviar("GET", "vacaciones/estimado?desde=0001-01-01&hasta=9999-12-31")
+            .Rechaza(422, "El rango máximo es de 366 días");
+        await ana.Cliente.Enviar("GET", "vacaciones/estimado?desde=9999-12-31&hasta=9999-12-31").Espera(200);
+        Assert.Equal(["query.desde", "query.hasta"], Campos(await ana.Cliente.Enviar("GET", "vacaciones/estimado?desde=x").Espera(422)));
+
+        // Lo estimado es lo que se descuenta.
+        async Task<int> Semana(int numero)
+        {
+            var (inicio, fin) = (Lunes(numero), Lunes(numero).AddDays(6));
+            var estimado = await Estimado(inicio, fin);
+            var solicitud = await Pedir(ana, inicio, fin).Espera(201);
+            Assert.Equal(estimado, solicitud.GetProperty("dias").GetInt32());
+            return estimado;
+        }
+
+        async Task<int> Estimado(DateOnly desde, DateOnly hasta) =>
+            (await ana.Cliente.Enviar("GET", $"vacaciones/estimado?desde={desde:yyyy-MM-dd}&hasta={hasta:yyyy-MM-dd}").Espera(200))
+            .GetProperty("dias").GetInt32();
     }
 
     private static int Anio => TimeProvider.System.Hoy().Year + 1;

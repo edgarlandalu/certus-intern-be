@@ -38,6 +38,34 @@ public sealed class VacacionesTests
         static IReadOnlyList<(int, int)> Repartir(Dictionary<int, int> porAnio) => new Saldo(2, porAnio, 0).Repartir(5);
     }
 
+    /// <summary>Del lunes 7 al domingo 13 de junio de 2027.</summary>
+    [Fact]
+    public void Se_cuentan_los_dias_que_trabaja_la_persona()
+    {
+        var lunes = new DateOnly(2027, 6, 7);
+        var semana = new PeriodoSolicitado(lunes, lunes.AddDays(6));
+        var sinDescansos = Descansos();
+        var deLunesAViernes = Horario(0, 1, 2, 3, 4);
+
+        Assert.Equal(6, semana.ContarLaborables(sinDescansos, new Dictionary<DateOnly, bool>()));
+        Assert.Equal(5, semana.ContarLaborables(sinDescansos, deLunesAViernes));
+        Assert.Equal(4, semana.ContarLaborables(Descansos(lunes), deLunesAViernes));
+        Assert.Equal(5, semana.ContarLaborables(Descansos(lunes.AddDays(5)), deLunesAViernes)); // Ya descansaba ese día.
+        Assert.Equal(2, semana.ContarLaborables(sinDescansos, Horario(5, 6))); // El domingo también cuenta.
+
+        // Con horario solo desde el jueves: tres días de la regla general y dos del horario.
+        var desdeElJueves = deLunesAViernes.Where(dia => dia.Key >= lunes.AddDays(3)).ToDictionary();
+        Assert.Equal(5, semana.ContarLaborables(sinDescansos, desdeElJueves));
+
+        var sabado = new PeriodoSolicitado(lunes.AddDays(5), lunes.AddDays(5));
+        Assert.Equal(0, sabado.ContarLaborables(sinDescansos, deLunesAViernes));
+
+        static HashSet<DateOnly> Descansos(params DateOnly[] fechas) => [.. fechas];
+
+        Dictionary<DateOnly, bool> Horario(params int[] trabaja) =>
+            Enumerable.Range(0, 7).ToDictionary(lunes.AddDays, dia => trabaja.Contains(dia));
+    }
+
     /// <summary>A las 19:00 del 4 de enero en Tijuana ya es día 5 en UTC.</summary>
     [Theory]
     [InlineData("2027-01-05T03:00:00Z", "2027-01-04")]

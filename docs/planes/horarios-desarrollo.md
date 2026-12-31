@@ -184,12 +184,12 @@ POST /api/v1/horarios/asignaciones
 
 ### Tarea 7. Vacaciones
 
-- [ ] Nuevo puerto en `Vacaciones/Application/Puertos.cs`: qué días trabaja una persona entre dos fechas, o vacío si no tiene horario.
-- [ ] `PeriodoSolicitado.ContarLaborables` usa esos días y descarta los descansos oficiales. Una fecha sin horario se cuenta de lunes a
+- [x] Nuevo puerto en `Vacaciones/Application/Puertos.cs`: qué días trabaja una persona entre dos fechas, o vacío si no tiene horario.
+- [x] `PeriodoSolicitado.ContarLaborables` usa esos días y descarta los descansos oficiales. Una fecha sin horario se cuenta de lunes a
   sábado.
-- [ ] Las solicitudes ya creadas conservan sus días, como al agregar un descanso oficial.
-- [ ] Pruebas: de lunes a viernes, una semana cuesta 5; sin horario, 6; con descanso oficial, uno menos.
-- [ ] El estimado del frontend (`use-estimado-dias.ts`) cuenta de lunes a sábado: debe cambiar a la vez o mostrará otro número.
+- [x] Las solicitudes ya creadas conservan sus días, como al agregar un descanso oficial.
+- [x] Pruebas: de lunes a viernes, una semana cuesta 5; sin horario, 6; con descanso oficial, uno menos.
+- [x] `GET /vacaciones/estimado?desde=&hasta=` devuelve los mismos días que se descuentan.
 
 ### Tarea 8. Frontend (`certus-intern-fe`)
 
@@ -201,6 +201,8 @@ Se trabaja en su propio repositorio y con sus reglas.
 - [ ] **Semana del equipo:** una fila por persona y una columna por día. Seleccionar personas, asignar, o tocar un día para cambiarlo.
 - [ ] **Mi horario:** la semana de quien inició sesión.
 - [ ] Confirmar antes de guardar si hay avisos legales.
+- [ ] **Antes de asignar horarios reales:** `use-estimado-dias.ts` debe usar `GET /vacaciones/estimado`. Hoy cuenta de lunes a sábado y
+  mostraría otro número. También cambia el texto de `solicitar-dialog.tsx`.
 
 ### Tarea 9. Cierre
 

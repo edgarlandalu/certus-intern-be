@@ -149,7 +149,7 @@ Los estados y la ruta por rol están en [`modulos.md`](modulos.md#vacaciones). A
 
 ```mermaid
 flowchart TD
-  S[Solicitar] --> V[Validar fechas y contar días de lunes a sábado, sin descansos]
+  S[Solicitar] --> V[Validar fechas y contar los días que trabaja, sin descansos]
   V --> R[Definir la ruta según el rol y los encargados vigentes]
   R --> L[Bloquear al empleado]
   L --> O{¿Fechas encimadas?}

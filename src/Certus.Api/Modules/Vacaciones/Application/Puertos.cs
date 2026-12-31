@@ -29,6 +29,14 @@ public interface IDescansos
     Task<IReadOnlySet<DateOnly>> Entre(DateOnly desde, DateOnly hasta, CancellationToken cancelacion);
 }
 
+/// <summary>Lo que vacaciones necesita de horarios.</summary>
+public interface IHorariosDePersonas
+{
+    /// <summary>Si la persona trabaja o descansa cada día. Las fechas sin horario no vienen en el resultado.</summary>
+    Task<IReadOnlyDictionary<DateOnly, bool>> Trabaja(
+        Guid idEmpleado, DateOnly desde, DateOnly hasta, CancellationToken cancelacion);
+}
+
 /// <summary>Lo que vacaciones necesita de roles.</summary>
 public interface IUsuarios
 {

@@ -79,6 +79,7 @@ y un adaptador de su `Infrastructure` lo resuelve:
 | `roles` | `IPersonasDeRh` | Personas de RH que pueden entrar | `auth` |
 | `vacaciones` | `IPlantilla` | Empleados, encargados y si hay Gerencia General | `empleados`, `organizacion`, `roles` |
 | `vacaciones` | `IDescansos` | Descansos oficiales | `calendario` |
+| `vacaciones` | `IHorariosDePersonas` | Qué días trabaja una persona | `horarios` |
 | `vacaciones` | `IUsuarios` | Rol, alcance y permisos del usuario | `roles` |
 | `horarios` | `IAusencias` | Vacaciones y permisos aprobados | `vacaciones` |
 | `horarios` | `IPersonal` | Personas y alcance del usuario | `empleados`, `roles` |

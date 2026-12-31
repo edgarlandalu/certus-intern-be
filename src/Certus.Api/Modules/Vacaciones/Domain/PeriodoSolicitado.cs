@@ -7,7 +7,7 @@ public sealed record PeriodoSolicitado(DateOnly Inicio, DateOnly Fin)
     private const int MaximoDias = 366;
     private const int DiasParaRegistrarPermiso = 30;
 
-    public void Validar(DateOnly hoy, bool esPermiso)
+    public void ExigirRango()
     {
         if (Fin < Inicio)
         {
@@ -18,7 +18,11 @@ public sealed record PeriodoSolicitado(DateOnly Inicio, DateOnly Fin)
         {
             throw new VacacionesInvalidasException($"El rango máximo es de {MaximoDias} días");
         }
+    }
 
+    public void Validar(DateOnly hoy, bool esPermiso)
+    {
+        ExigirRango();
         if (esPermiso && Inicio < hoy.AddDays(-DiasParaRegistrarPermiso))
         {
             throw new VacacionesInvalidasException(
@@ -31,12 +35,11 @@ public sealed record PeriodoSolicitado(DateOnly Inicio, DateOnly Fin)
         }
     }
 
-    /// <summary>De lunes a sábado, sin los descansos.</summary>
-    public int ContarLaborables(IReadOnlySet<DateOnly> descansos)
-    {
-        var dias = Enumerable.Range(0, Fin.DayNumber - Inicio.DayNumber + 1)
+    /// <summary>Los días que trabaja la persona, sin los descansos oficiales.</summary>
+    /// <param name="trabaja">Según su horario. Una fecha que no aparece se cuenta de lunes a sábado.</param>
+    public int ContarLaborables(IReadOnlySet<DateOnly> descansos, IReadOnlyDictionary<DateOnly, bool> trabaja) =>
+        Enumerable.Range(0, Fin.DayNumber - Inicio.DayNumber + 1)
             .Select(Inicio.AddDays)
-            .Count(fecha => fecha.DayOfWeek is not DayOfWeek.Sunday && !descansos.Contains(fecha));
-        return dias > 0 ? dias : throw new VacacionesInvalidasException("El rango no incluye ningún día laborable");
-    }
+            .Count(fecha => trabaja.GetValueOrDefault(fecha, fecha.DayOfWeek is not DayOfWeek.Sunday)
+                && !descansos.Contains(fecha));
 }

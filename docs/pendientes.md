@@ -11,7 +11,7 @@ Lo que falta y lo que conviene saber antes de tocar el proyecto, al 31 de diciem
   - [ ] `perfiles`, `empleados`, `usuarios` y `roles`: completos.
   - [ ] `auth`: dar acceso y el bloqueo por intentos.
   - [ ] `vacaciones`: aprobación final, rechazar, cancelar y los motivos.
-- [ ] **Módulo de horarios.** Tareas 1 a 6 terminadas; faltan vacaciones, frontend y cierre: [plan](planes/horarios-desarrollo.md).
+- [ ] **Módulo de horarios.** Tareas 1 a 7 terminadas en la API; faltan el frontend, que debe usar `/vacaciones/estimado` antes de asignar horarios, y el cierre: [plan](planes/horarios-desarrollo.md).
 - [ ] **Registro electrónico de jornada.** Obligatorio para la empresa desde el 1 de mayo de 2027. Falta decidir si se construye o se contrata.
 
 ## Decisiones por tomar

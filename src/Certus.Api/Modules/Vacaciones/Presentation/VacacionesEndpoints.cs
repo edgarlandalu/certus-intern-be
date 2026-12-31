@@ -27,11 +27,13 @@ public static class VacacionesEndpoints
         servicios.AddScoped<IMotivosPermiso, MotivosPermiso>();
         servicios.AddScoped<IPlantilla, Plantilla>();
         servicios.AddScoped<IDescansos, Descansos>();
+        servicios.AddScoped<IHorariosDePersonas, HorariosDePersonas>();
         servicios.AddScoped<IUsuarios, Infrastructure.Usuarios>();
         servicios.AddScoped<ConsultarSaldo>();
         servicios.AddScoped<AjustarSaldo>();
         servicios.AddScoped<ConsultarSolicitudes>();
         servicios.AddScoped<DetallarSolicitudes>();
+        servicios.AddScoped<ContarDias>();
         servicios.AddScoped<Solicitar>();
         servicios.AddScoped<ResolverSolicitud>();
         servicios.AddScoped<CancelarSolicitud>();
@@ -58,6 +60,23 @@ public static class VacacionesEndpoints
                 return SaldoDto.De(await consultar.Ejecutar(usuario.IdEmpleado, cancelacion));
             })
             .WithSummary("Mi saldo de vacaciones")
+            .ProducesErrores(403);
+
+        vacaciones.MapGet("/estimado", async (
+                string? desde,
+                string? hasta,
+                Solicitante solicitante,
+                ContarDias contar,
+                CancellationToken cancelacion) =>
+            {
+                var usuario = await solicitante.Obtener(cancelacion);
+                var periodo = VacacionesEntrada.LeerPeriodo(desde, hasta);
+                return new EstimadoDto(await contar.Ejecutar(usuario.IdEmpleado, periodo, cancelacion));
+            })
+            .WithSummary("Días que me costaría un periodo")
+            .WithDescription(
+                "El mismo conteo que al solicitar, con mi horario y sin descansos oficiales; también para un permiso. "
+                + "Es 0 si no trabajo ninguno de esos días. No revisa el saldo, los topes ni si las fechas ya pasaron.")
             .ProducesErrores(403);
 
         vacaciones.MapPost("/ajustes", async (
@@ -141,8 +160,9 @@ public static class VacacionesEndpoints
             })
             .WithSummary("Solicitar vacaciones o un permiso")
             .WithDescription(
-                "Cuenta los días de lunes a sábado sin descansos oficiales y crea la ruta de aprobación. Con `id_motivo` "
-                + "es un permiso: no usa el saldo, sino los días que permite el motivo.")
+                "Cuenta los días que trabaja la persona, sin descansos oficiales, y crea la ruta de aprobación. Sin horario, "
+                + "cuenta de lunes a sábado. Con `id_motivo` es un permiso: no usa el saldo, sino los días que permite "
+                + "el motivo.")
             .DocumentaCuerpo<SolicitarRequest>()
             .Produces<SolicitudDto>(201)
             .ProducesErrores(403, 404, 409);
