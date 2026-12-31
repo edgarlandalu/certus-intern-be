@@ -15,6 +15,7 @@ petición, en `/docs`, que se genera del código.
 | [`roles`](#roles) | Qué puede hacer cada quien y sobre quién | `roles_catalogo`, `roles_empleados`, `permisos_rol` |
 | [`calendario`](#calendario) | Descansos, eventos y cumpleaños | `fechas_calendario` |
 | [`vacaciones`](#vacaciones) | Saldo, solicitudes, permisos y aprobación | `solicitudes_vacaciones`, `aprobaciones_vacaciones`, `movimientos_vacaciones`, `motivos_permiso`, `topes_permiso` |
+| [`horarios`](#horarios) | Días y horas de trabajo (en desarrollo) | `horarios`, `horario_dias`, `asignaciones_horario`, `cambios_horario` |
 
 **Cómo leer las tablas de endpoints**
 
@@ -266,7 +267,7 @@ Decide qué puede hacer cada usuario y sobre qué empleados. Todos los demás m�
 | Jefes | `jefes.crear`, `.dar_de_baja` | RH, **fijos** |
 | Vacaciones | `vacaciones.aprobar`\* | Todos menos `EMPLEADO`, **fijo** |
 | Vacaciones | `vacaciones.ver_todas`, `.cancelar_aprobadas`, `.ajustar_saldo`, `.administrar_motivos` | RH |
-| Horarios | `horarios.administrar`, `.asignar`. Sus endpoints están en desarrollo | RH |
+| Horarios | `horarios.administrar`, `.asignar`. El segundo aún no lo exige ningún endpoint | RH |
 
 \* Solo informa al frontend qué mostrar; ningún endpoint lo exige. Quién aprueba depende del rol base y las jefaturas.
 
@@ -306,6 +307,30 @@ Reúne en una consulta los descansos obligatorios, las fechas que registra RH y 
 **Tabla `fechas_calendario`:** `titulo`, `fecha`, `tipo` y `descripcion`.
 
 **Efecto en otros módulos:** agregar o quitar un `DESCANSO_OFICIAL` no recalcula solicitudes ya creadas.
+
+## horarios
+
+Define horarios reutilizables que cumplen la LFT. Falta asignarlos a las personas; el avance está en su
+[plan](planes/horarios-desarrollo.md).
+
+| Método | Ruta | Requiere |
+|---|---|---|
+| GET | `/horarios/` | Sesión |
+| POST, PATCH | `/horarios/` y `/{id_horario}` | `horarios.administrar` |
+| PUT | `/horarios/{id_horario}/dias/{desde}` | `horarios.administrar` |
+| GET | `/horarios/revision?anio=` | `horarios.administrar`. Los que pasan del máximo semanal de ese año |
+
+- `dia` va de 1 (lunes) a 7 (domingo); el que no aparece es de descanso. Las horas son locales (`HH:mm`) y, si la salida es menor que la
+  entrada, el turno termina al día siguiente.
+- Cada cambio de días crea una versión que rige desde su fecha hasta la siguiente. Solo se cambian desde hoy y hasta con cinco años de
+  anticipación; repetir la fecha reemplaza esa versión. Al crear un horario, `desde` puede ser pasada.
+- **Se rechaza (422):** más horas semanales que el máximo del año (48 en 2026, 46, 44, 42 y 40 desde 2030), más de 12 horas en un día,
+  más de seis días seguidos, menos de 30 minutos de descanso y un turno que empieza antes de que termine el anterior. También se revisa la
+  semana en que cambian los días.
+- **Se avisa en `avisos`:** más de 8 horas diurnas, 7.5 mixtas o 7 nocturnas en un día, trabajo en domingo y semanas que pasarán del máximo
+  del año siguiente.
+- Un horario no se borra: se desactiva. El nombre es único, sin distinguir mayúsculas.
+- Crear y editar se registran en `auditoria` como `horario.editar`.
 
 ## vacaciones
 

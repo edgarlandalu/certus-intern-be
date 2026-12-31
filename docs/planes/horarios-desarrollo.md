@@ -115,10 +115,10 @@ Las tareas 3 y 7 tocan módulos ajenos. Aprobar este plan incluye esos cambios.
 
 ### Tarea 4. Horarios
 
-- [ ] `Entrada` lee horas y listas de objetos, y reúne todos los errores con su posición, como `["body", "dias", 2, "entrada"]`.
-- [ ] Crear, renombrar, desactivar y listar.
-- [ ] `PUT /horarios/{id}/dias/{desde}` cambia los días desde hoy o después. Bloquea el horario antes de leerlo.
-- [ ] `GET /horarios/revision?anio=` lista horarios y personas que excederán el máximo de ese año.
+- [x] `Entrada` lee horas y listas de objetos, y reúne todos los errores con su posición, como `["body", "dias", 2, "entrada"]`.
+- [x] Crear, renombrar, desactivar y listar.
+- [x] `PUT /horarios/{id}/dias/{desde}` cambia los días desde hoy o después. Bloquea el horario antes de leerlo.
+- [x] `GET /horarios/revision?anio=` lista los horarios que excederán el máximo de ese año. Las personas se agregan en la tarea 5.
 
 ```json
 POST /api/v1/horarios/
@@ -131,7 +131,8 @@ POST /api/v1/horarios/
 }
 ```
 
-`dia` va de 1 (lunes) a 7 (domingo). La respuesta agrega `horas_semana` y `avisos`, una lista de textos.
+`dia` va de 1 (lunes) a 7 (domingo). La respuesta trae `versiones`, cada una con `desde`, `dias`, `horas_semana` y `avisos`, una lista
+de textos.
 
 **Pruebas de contrato:** 401, 403 sin permiso, 409 por nombre repetido, 422 por más de 46 horas y por una hora mal escrita, y que los días
 anteriores se conserven.
@@ -145,6 +146,10 @@ anteriores se conserven.
 - [ ] Cambiar un día o quitar ese cambio.
 - [ ] Orden de los bloqueos: el horario y después los empleados, por id. Con el bloqueo se revisa la semana completa.
 - [ ] Un horario desactivado no se asigna, pero quien ya lo tiene lo conserva.
+- [ ] `GET /horarios/revision` agrega a las personas con cada horario.
+- [ ] Al cambiar los días de un horario, revisar también a quienes ya lo tienen: sus temporales y cambios de un día pueden hacer que la semana
+  pase del máximo.
+- [ ] Decidir si alguien puede editar el horario que tiene asignado. Hoy podría cambiar así el suyo.
 
 ```json
 POST /api/v1/horarios/asignaciones

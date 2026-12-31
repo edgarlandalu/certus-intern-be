@@ -1,6 +1,7 @@
 using Certus.Api.Modules.Auth.Domain;
 using Certus.Api.Modules.Calendario.Domain;
 using Certus.Api.Modules.Empleados.Domain;
+using Certus.Api.Modules.Horarios.Domain;
 using Certus.Api.Modules.Organizacion.Domain;
 using Certus.Api.Modules.Perfiles.Domain;
 using Certus.Api.Modules.Roles.Domain;
@@ -90,6 +91,7 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or EmpleadoInexistenteException
             or SolicitudNoEncontradaException
             or MotivoNoEncontradoException
+            or HorarioNoEncontradoException
             or SolicitanteNoEncontradoException => 404,
         NombreRegistradoException
             or JefaturaRepetidaException
@@ -107,6 +109,7 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or EmpleadoInactivoException
             or LimitePermisoException
             or MotivoRepetidoException
+            or HorarioRepetidoException
             or SaldoInsuficienteException
             or SolicitudEncimadaException
             or SolicitudNoDisponibleException => 409,
@@ -120,7 +123,8 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or CorreoInvalidoException
             or ContrasenaRepetidaException
             or DatosIncompletosException
-            or VacacionesInvalidasException => 422,
+            or VacacionesInvalidasException
+            or HorarioInvalidoException => 422,
         DemasiadosIntentosException => 429,
         BadHttpRequestException error => error.StatusCode, // por ejemplo, 413 si el cuerpo es demasiado grande
         _ => null,

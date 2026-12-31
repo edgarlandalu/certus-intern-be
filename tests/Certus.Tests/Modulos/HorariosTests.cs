@@ -111,7 +111,7 @@ public sealed class HorariosTests
         var dias = Dias(lunes, 7, fecha => fecha == lunes || fecha == domingo ? Jornada("08:00", "16:30") : null);
 
         // El martes también es descanso oficial, pero no se trabaja.
-        var avisos = LimitesDeJornada.Revisar(dias, new HashSet<DateOnly> { lunes, lunes.AddDays(1) });
+        var avisos = LimitesDeJornada.Avisos(dias, new HashSet<DateOnly> { lunes, lunes.AddDays(1) });
 
         Assert.Equal([new Aviso(TipoAviso.DESCANSO_OFICIAL, lunes), new Aviso(TipoAviso.DOMINGO, domingo)], avisos);
     }
@@ -157,7 +157,7 @@ public sealed class HorariosTests
     public void Los_dias_nuevos_de_un_horario_no_cambian_los_anteriores()
     {
         var (antes, despues) = (Jornada("08:00", "16:00"), Jornada("09:00", "17:00"));
-        var horario = new Horario(
+        var horario = ConVersiones(
             [
                 new DiasDeHorario(Fecha("2027-03-01"), new Dictionary<DayOfWeek, Jornada> { [DayOfWeek.Monday] = despues }),
                 new DiasDeHorario(Fecha("2027-02-01"), new Dictionary<DayOfWeek, Jornada>
@@ -175,8 +175,80 @@ public sealed class HorariosTests
         Assert.Equal(new(Fecha("2027-03-07"), OrigenHorario.FIJO, null), vigente.Del(Fecha("2027-03-07")));
     }
 
-    private static IReadOnlyList<Aviso> Revisar(IReadOnlyList<DiaDeHorario> dias) =>
-        LimitesDeJornada.Revisar(dias, new HashSet<DateOnly>());
+    /// <summary>Un cambio de horario vale por sí solo, pero también cuenta la semana que comparte con el anterior.</summary>
+    [Theory]
+    [InlineData("2027-03-08", 1, 5, true)] // En lunes: no comparten semana.
+    [InlineData("2027-03-11", 2, 7, false)] // Lunes a miércoles y luego hasta el domingo: siete días seguidos.
+    [InlineData("2027-03-11", 1, 5, true)]
+    [InlineData("2027-02-28", 1, 5, false)] // Un día antes de hoy.
+    [InlineData("2027-03-01", 1, 5, true)]
+    [InlineData("2032-03-01", 1, 5, true)]
+    [InlineData("2032-03-02", 1, 5, false)] // Más de cinco años después.
+    public void Los_dias_de_un_horario_cambian_desde_hoy_y_sin_romper_la_ley(
+        string desde, int primero, int ultimo, bool permitido)
+    {
+        var hoy = Fecha("2027-03-01");
+        var horario = Horario.Nuevo("L-V", DiasDe(hoy, 1, 5), hoy);
+
+        var error = Record.Exception(() => horario.ConDias(DiasDe(Fecha(desde), primero, ultimo), hoy));
+
+        Assert.Equal(permitido, error is null);
+        Assert.True(error is null or HorarioInvalidoException);
+    }
+
+    [Fact]
+    public void Un_cambio_tambien_respeta_el_que_ya_estaba_programado()
+    {
+        var hoy = Fecha("2027-03-01");
+        var horario = Horario.Nuevo("Base", DiasDe(hoy, 1, 5), hoy).ConDias(DiasDe(Fecha("2027-03-18"), 2, 6), hoy);
+
+        // La semana del 15 trabajaría de lunes a miércoles y luego hasta el sábado: seis días. Con domingo previo, siete.
+        Assert.Null(Record.Exception(() => horario.ConDias(DiasDe(Fecha("2027-03-08"), 1, 5), hoy)));
+        Assert.Throws<HorarioInvalidoException>(() => horario.ConDias(Domingo(Fecha("2027-03-08")), hoy));
+
+        static DiasDeHorario Domingo(DateOnly desde) => new(
+            desde,
+            new[] { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday }
+                .ToDictionary(dia => dia, _ => Jornada("08:00", "14:30")));
+    }
+
+    /// <summary>Un horario que empezó en el pasado se revisa con la ley de hoy.</summary>
+    [Fact]
+    public void Un_horario_nuevo_cumple_el_maximo_vigente_y_se_revisa_por_anio()
+    {
+        var hoy = Fecha("2027-03-01");
+        var horas46 = Jornada("08:00", "16:10");
+        Horario Nuevo(string desde, Jornada jornada) => Horario.Nuevo("L-S", DiasDe(Fecha(desde), 1, 6, jornada), hoy);
+
+        Assert.Throws<HorarioInvalidoException>(() => Nuevo("2020-01-01", Jornada("08:00", "16:30")));
+        var horario = Nuevo("2020-01-01", horas46).ConDias(DiasDe(Fecha("2028-07-03"), 1, 5), hoy);
+
+        Assert.Equal(0, horario.MinutosPorSemanaEn(2019));
+        Assert.Equal(46 * 60, horario.MinutosPorSemanaEn(2027));
+        Assert.Equal(46 * 60, horario.MinutosPorSemanaEn(2028)); // Hasta julio.
+        Assert.Equal(30 * 60, horario.MinutosPorSemanaEn(2029));
+        // El domingo por la noche alcanza al lunes de la semana siguiente.
+        Assert.Throws<HorarioInvalidoException>(() => Horario.Nuevo(
+            "Nocturno",
+            new DiasDeHorario(hoy, new Dictionary<DayOfWeek, Jornada>
+            {
+                [DayOfWeek.Sunday] = Jornada("22:00", "05:30"),
+                [DayOfWeek.Monday] = Jornada("05:00", "12:00"),
+            }),
+            hoy));
+    }
+
+    /// <summary>Seis horas diarias: así ni seis días llegan al máximo semanal.</summary>
+    private static DiasDeHorario DiasDe(DateOnly desde, int primero, int ultimo, Jornada? jornada = null) => new(
+        desde,
+        Enumerable.Range(primero, ultimo - primero + 1)
+            .ToDictionary(DiaDeLaSemana.De, _ => jornada ?? Jornada("08:00", "14:30")));
+
+    private static IReadOnlyList<Aviso> Revisar(IReadOnlyList<DiaDeHorario> dias)
+    {
+        LimitesDeJornada.Exigir(dias);
+        return LimitesDeJornada.Avisos(dias, new HashSet<DateOnly>());
+    }
 
     /// <summary>Trabaja los primeros días de la semana y descansa los demás.</summary>
     private static IReadOnlyList<DiaDeHorario> Semana(DateOnly lunes, int trabajados, Jornada jornada) =>
@@ -187,7 +259,10 @@ public sealed class HorariosTests
             .Select(fecha => new DiaDeHorario(fecha, OrigenHorario.FIJO, jornada(fecha)))];
 
     private static Horario TodosLosDias(Jornada jornada) =>
-        new([new DiasDeHorario(DateOnly.MinValue, Enum.GetValues<DayOfWeek>().ToDictionary(dia => dia, _ => jornada))]);
+        ConVersiones([new DiasDeHorario(DateOnly.MinValue, Enum.GetValues<DayOfWeek>().ToDictionary(dia => dia, _ => jornada))]);
+
+    private static Horario ConVersiones(IReadOnlyList<DiasDeHorario> versiones) =>
+        new(Guid.NewGuid(), "Prueba", Activo: true, versiones);
 
     private static DateOnly Fecha(string fecha) => DateOnly.Parse(fecha);
 

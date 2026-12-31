@@ -19,19 +19,33 @@ public static class LimitesDeJornada
 
     /// <param name="dias">Fechas consecutivas y en orden. Una semana incompleta solo suma los días que trae.</param>
     /// <exception cref="HorarioInvalidoException">La ley prohíbe ese horario.</exception>
-    public static IReadOnlyList<Aviso> Revisar(
-        IReadOnlyList<DiaDeHorario> dias, IReadOnlySet<DateOnly> descansosOficiales)
+    public static void Exigir(IReadOnlyList<DiaDeHorario> dias)
     {
         RechazarTurnosEncimados(dias);
         RechazarSinDescanso(dias);
-        return
-        [
-            .. dias.SelectMany(dia => AvisosDelDia(dia, descansosOficiales)),
-            .. dias.GroupBy(dia => LunesDe(dia.Fecha)).SelectMany(semana => RevisarSemana(semana.Key, semana)),
-        ];
+        foreach (var (lunes, minutos) in MinutosPorSemana(dias))
+        {
+            var maximo = MaximoSemanal(AnioDeLaSemana(lunes));
+            if (minutos > maximo)
+            {
+                throw new HorarioInvalidoException(
+                    $"La semana del {lunes:yyyy-MM-dd} pasa del máximo de {maximo / 60} horas");
+            }
+        }
     }
 
-    private static int MaximoSemanal(int anio) => 60 * anio switch
+    /// <param name="dias">Como en <see cref="Exigir"/>.</param>
+    public static IReadOnlyList<Aviso> Avisos(
+        IReadOnlyList<DiaDeHorario> dias, IReadOnlySet<DateOnly> descansosOficiales) =>
+    [
+        .. dias.SelectMany(dia => AvisosDelDia(dia, descansosOficiales)),
+        .. MinutosPorSemana(dias)
+            .Where(semana => semana.Minutos > MaximoSemanal(AnioDeLaSemana(semana.Lunes) + 1))
+            .Select(semana => new Aviso(TipoAviso.EXCEDERA_EL_PROXIMO_ANIO, semana.Lunes)),
+    ];
+
+    /// <summary>En minutos.</summary>
+    public static int MaximoSemanal(int anio) => 60 * anio switch
     {
         <= 2026 => 48,
         2027 => 46,
@@ -97,19 +111,10 @@ public static class LimitesDeJornada
         }
     }
 
-    private static IEnumerable<Aviso> RevisarSemana(DateOnly lunes, IEnumerable<DiaDeHorario> semana)
-    {
-        // El máximo baja cada año, así que el del domingo es el menor si la semana cruza de año.
-        var anio = lunes.AddDays(6).Year;
-        var minutos = semana.Sum(dia => dia.Jornada?.MinutosTrabajados ?? 0);
-        if (minutos > MaximoSemanal(anio))
-        {
-            throw new HorarioInvalidoException(
-                $"La semana del {lunes:yyyy-MM-dd} pasa del máximo de {MaximoSemanal(anio) / 60} horas");
-        }
+    private static IEnumerable<(DateOnly Lunes, int Minutos)> MinutosPorSemana(IReadOnlyList<DiaDeHorario> dias) =>
+        dias.GroupBy(dia => dia.Fecha.Lunes())
+            .Select(semana => (semana.Key, semana.Sum(dia => dia.Jornada?.MinutosTrabajados ?? 0)));
 
-        return minutos > MaximoSemanal(anio + 1) ? [new(TipoAviso.EXCEDERA_EL_PROXIMO_ANIO, lunes)] : [];
-    }
-
-    private static DateOnly LunesDe(DateOnly fecha) => fecha.AddDays(-(((int)fecha.DayOfWeek + 6) % 7));
+    /// <summary>El del domingo: el máximo baja cada año, así que es el menor si la semana cruza de año.</summary>
+    private static int AnioDeLaSemana(DateOnly lunes) => lunes.AddDays(6).Year;
 }

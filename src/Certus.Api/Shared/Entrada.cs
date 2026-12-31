@@ -20,14 +20,23 @@ public sealed class Entrada
     public const int MaximoBytesDelCuerpo = 1024 * 1024;
 
     private const string FormatoFecha = "yyyy-MM-dd";
+    private const string FormatoHora = "HH:mm";
+    private const string NoEsObjeto = "Input should be a valid dictionary or object to extract fields from";
 
     private static readonly string[] FormatosFechaHora =
         [FormatoFecha, "yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"];
 
-    private readonly List<ErrorDeEntrada> _errores = [];
+    private readonly List<ErrorDeEntrada> _errores;
     private readonly JsonElement _cuerpo;
+    private readonly object[] _lugar;
 
-    private Entrada(JsonElement cuerpo) => _cuerpo = cuerpo;
+    private Entrada(JsonElement cuerpo)
+        : this(cuerpo, ["body"], [])
+    {
+    }
+
+    private Entrada(JsonElement cuerpo, object[] lugar, List<ErrorDeEntrada> errores) =>
+        (_cuerpo, _lugar, _errores) = (cuerpo, lugar, errores);
 
     public static Entrada DeParametros() => new(default);
 
@@ -48,7 +57,7 @@ public sealed class Entrada
                 : throw Invalida(
                     "model_attributes_type",
                     ["body"],
-                    "Input should be a valid dictionary or object to extract fields from");
+                    NoEsObjeto);
         }
         catch (JsonException error)
         {
@@ -56,16 +65,15 @@ public sealed class Entrada
         }
     }
 
-    public DateOnly ParametroFecha(string nombre, string? valor)
-    {
-        object[] loc = ["query", nombre];
-        if (valor is null)
-        {
-            return Error<DateOnly>("missing", loc, "Field required");
-        }
+    public DateOnly ParametroFecha(string nombre, string? valor) =>
+        valor is null
+            ? Error<DateOnly>("missing", ["query", nombre], "Field required")
+            : FechaValida(["query", nombre], valor);
 
-        return LeerFecha(valor) ?? Error<DateOnly>("date_type", loc, "Input should be a valid date");
-    }
+    public DateOnly FechaDeRuta(string nombre, string valor) => FechaValida(["path", nombre], valor);
+
+    private DateOnly FechaValida(object[] loc, string valor) =>
+        LeerFecha(valor) ?? Error<DateOnly>("date_type", loc, "Input should be a valid date");
 
     public DateOnly? ParametroFechaOpcional(string nombre, string? valor) =>
         valor is null ? null : ParametroFecha(nombre, valor);
@@ -92,6 +100,11 @@ public sealed class Entrada
 
     public int EnteroDeRuta(string nombre, string valor, int minimo, int maximo) =>
         ParametroEntero(["path", nombre], valor, minimo, maximo) ?? 0;
+
+    public int ParametroEntero(string nombre, string? valor, int minimo, int maximo) =>
+        valor is null
+            ? Error<int>("missing", ["query", nombre], "Field required")
+            : ParametroEntero(["query", nombre], valor, minimo, maximo) ?? 0;
 
     private int? ParametroEntero(object[] loc, string? valor, int minimo, int maximo)
     {
@@ -127,7 +140,7 @@ public sealed class Entrada
         }
 
         texto = recortar ? texto.Trim() : texto;
-        return texto.Length < minimo ? MuyCorto(campo, minimo) : LargoMaximo(["body", campo], texto, maximo);
+        return texto.Length < minimo ? MuyCorto(campo, minimo) : LargoMaximo(Loc(campo), texto, maximo);
     }
 
     /// <summary>Se lee tal cual, con sus espacios, y cuenta caracteres completos: un emoji es uno, como en Python.</summary>
@@ -140,7 +153,7 @@ public sealed class Entrada
 
         var largo = texto.EnumerateRunes().Count();
         return largo < minimo ? MuyCorto(campo, minimo)
-            : largo > MaximoContrasena ? MuyLargo(["body", campo], MaximoContrasena)
+            : largo > MaximoContrasena ? MuyLargo(Loc(campo), MaximoContrasena)
             : texto;
     }
 
@@ -152,7 +165,7 @@ public sealed class Entrada
         }
 
         return Shared.Correo.Normalizar(texto)
-            ?? Error<string>("value_error", ["body", campo], "value is not a valid email address");
+            ?? Error<string>("value_error", Loc(campo), "value is not a valid email address");
     }
 
     public int? Entero(string campo, int minimo, int maximo, bool obligatorio = false)
@@ -162,7 +175,7 @@ public sealed class Entrada
             return null;
         }
 
-        object[] loc = ["body", campo];
+        object[] loc = Loc(campo);
         if (valor.ValueKind != JsonValueKind.Number)
         {
             return Error<int?>("int_type", loc, "Input should be a valid integer");
@@ -200,7 +213,7 @@ public sealed class Entrada
 
         return valor.ValueKind is JsonValueKind.True or JsonValueKind.False
             ? valor.GetBoolean()
-            : Error<bool?>("bool_type", ["body", campo], "Input should be a valid boolean");
+            : Error<bool?>("bool_type", Loc(campo), "Input should be a valid boolean");
     }
 
     /// <summary>Rechaza los campos que no existen, para quien los envía creyendo que se guardan.</summary>
@@ -208,7 +221,7 @@ public sealed class Entrada
     {
         foreach (var campo in _cuerpo.EnumerateObject().Select(campo => campo.Name).Except(conocidos))
         {
-            Error<object>("extra_forbidden", ["body", campo], "Extra inputs are not permitted");
+            Error<object>("extra_forbidden", Loc(campo), "Extra inputs are not permitted");
         }
     }
 
@@ -221,7 +234,7 @@ public sealed class Entrada
 
         return Guid.TryParse(LeerTexto(valor), out var id)
             ? id
-            : Error<Guid?>("uuid_parsing", ["body", campo], "Input should be a valid UUID");
+            : Error<Guid?>("uuid_parsing", Loc(campo), "Input should be a valid UUID");
     }
 
     /// <param name="anteriorA">Si se indica, la fecha debe ser de un día anterior.</param>
@@ -234,11 +247,11 @@ public sealed class Entrada
 
         if (LeerFecha(LeerTexto(valor)) is not { } fecha)
         {
-            return Error<DateOnly?>("date_type", ["body", campo], "Input should be a valid date");
+            return Error<DateOnly?>("date_type", Loc(campo), "Input should be a valid date");
         }
 
         return fecha >= anteriorA
-            ? Error<DateOnly?>("date_past", ["body", campo], "Date should be in the past")
+            ? Error<DateOnly?>("date_past", Loc(campo), "Date should be in the past")
             : fecha;
     }
 
@@ -254,7 +267,58 @@ public sealed class Entrada
             LeerTexto(valor), FormatosFechaHora, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var fecha)
                 ? fecha
                 : Error<DateTimeOffset?>(
-                    "datetime_from_date_parsing", ["body", campo], "Input should be a valid datetime or date");
+                    "datetime_from_date_parsing", Loc(campo), "Input should be a valid datetime or date");
+    }
+
+    /// <summary>Hora y minutos, de 00:00 a 23:59.</summary>
+    public TimeOnly? Hora(string campo, bool obligatorio = false)
+    {
+        if (!TieneValor(campo, obligatorio, out var valor))
+        {
+            return null;
+        }
+
+        return TimeOnly.TryParseExact(
+            LeerTexto(valor), FormatoHora, CultureInfo.InvariantCulture, DateTimeStyles.None, out var hora)
+                ? hora
+                : Error<TimeOnly?>("time_parsing", Loc(campo), "Input should be in a valid time format");
+    }
+
+    /// <summary>Lista obligatoria de objetos. Los errores de cada uno indican su posición.</summary>
+    public IReadOnlyList<T>? Lista<T>(string campo, int minimo, int maximo, Func<Entrada, T> leer) where T : class
+    {
+        if (!TieneValor(campo, obligatorio: true, out var valor))
+        {
+            return null;
+        }
+
+        if (valor.ValueKind != JsonValueKind.Array)
+        {
+            return Error<IReadOnlyList<T>>("list_type", Loc(campo), "Input should be a valid list");
+        }
+
+        var cantidad = valor.GetArrayLength();
+        if (cantidad < minimo)
+        {
+            return Error<IReadOnlyList<T>>(
+                "too_short", Loc(campo), $"List should have at least {minimo} {Elementos(minimo)}, not {cantidad}");
+        }
+
+        if (cantidad > maximo)
+        {
+            return Error<IReadOnlyList<T>>(
+                "too_long", Loc(campo), $"List should have at most {maximo} {Elementos(maximo)}, not {cantidad}");
+        }
+
+        return [.. valor.EnumerateArray().Select(LeerElemento).OfType<T>()];
+
+        T? LeerElemento(JsonElement elemento, int indice)
+        {
+            object[] lugar = [.. Loc(campo), indice];
+            return elemento.ValueKind == JsonValueKind.Object
+                ? leer(new Entrada(elemento, lugar, _errores))
+                : Error<T>("model_attributes_type", lugar, NoEsObjeto);
+        }
     }
 
     public T? Opcion<T>(string campo, bool obligatorio = false) where T : struct, Enum
@@ -264,7 +328,7 @@ public sealed class Entrada
             return null;
         }
 
-        return LeerOpcion<T>(["body", campo], LeerTexto(valor));
+        return LeerOpcion<T>(Loc(campo), LeerTexto(valor));
     }
 
     /// <summary>Lista de algunas de las opciones; las repetidas cuentan una vez.</summary>
@@ -277,11 +341,11 @@ public sealed class Entrada
 
         if (valor.ValueKind != JsonValueKind.Array)
         {
-            return Error<IReadOnlySet<string>>("set_type", ["body", campo], "Input should be a valid set");
+            return Error<IReadOnlySet<string>>("set_type", Loc(campo), "Input should be a valid set");
         }
 
         return valor.EnumerateArray()
-            .Select((elemento, indice) => UnaDe(opciones, ["body", campo, indice], LeerTexto(elemento)))
+            .Select((elemento, indice) => UnaDe(opciones, [.. Loc(campo), indice], LeerTexto(elemento)))
             .OfType<string>()
             .ToHashSet();
     }
@@ -337,13 +401,13 @@ public sealed class Entrada
     private string? TextoEnviado(string campo, bool obligatorio) =>
         !TieneValor(campo, obligatorio, out var valor)
             ? null
-            : LeerTexto(valor) ?? Error<string>("string_type", ["body", campo], "Input should be a valid string");
+            : LeerTexto(valor) ?? Error<string>("string_type", Loc(campo), "Input should be a valid string");
 
     private string? LargoMaximo(object[] loc, string texto, int maximo) =>
         texto.Length <= maximo ? texto : MuyLargo(loc, maximo);
 
     private string? MuyCorto(string campo, int minimo) =>
-        Error<string>("string_too_short", ["body", campo], $"String should have at least {minimo} {Caracteres(minimo)}");
+        Error<string>("string_too_short", Loc(campo), $"String should have at least {minimo} {Caracteres(minimo)}");
 
     private string? MuyLargo(object[] loc, int maximo) =>
         Error<string>("string_too_long", loc, $"String should have at most {maximo} {Caracteres(maximo)}");
@@ -354,7 +418,7 @@ public sealed class Entrada
         {
             if (obligatorio)
             {
-                Error<object>("missing", ["body", campo], "Field required");
+                Error<object>("missing", Loc(campo), "Field required");
             }
 
             return false;
@@ -387,6 +451,10 @@ public sealed class Entrada
         DateOnly.TryParseExact(texto, FormatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha)
             ? fecha
             : null;
+
+    private object[] Loc(string campo) => [.. _lugar, campo];
+
+    private static string Elementos(int cantidad) => cantidad == 1 ? "item" : "items";
 
     private static string Caracteres(int cantidad) => cantidad == 1 ? "character" : "characters";
 

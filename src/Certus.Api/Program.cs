@@ -6,6 +6,7 @@ using Certus.Api.Modules.Auditoria.Presentation;
 using Certus.Api.Modules.Auth.Presentation;
 using Certus.Api.Modules.Calendario.Presentation;
 using Certus.Api.Modules.Empleados.Presentation;
+using Certus.Api.Modules.Horarios.Presentation;
 using Certus.Api.Modules.Organizacion.Presentation;
 using Certus.Api.Modules.Perfiles.Presentation;
 using Certus.Api.Modules.Roles.Presentation;
@@ -41,6 +42,7 @@ builder.Services.AddUsuarios();
 builder.Services.AddRoles();
 builder.Services.AddAuth();
 builder.Services.AddVacaciones();
+builder.Services.AddHorarios();
 builder.Services.AddDocumentacion();
 builder.Services.AddComandos();
 
@@ -75,6 +77,7 @@ app.MapUsuarios();
 app.MapRoles();
 app.MapAuth();
 app.MapVacaciones();
+app.MapHorarios();
 
 app.Run();
 return 0;
