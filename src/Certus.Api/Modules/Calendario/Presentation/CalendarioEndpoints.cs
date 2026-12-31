@@ -60,9 +60,11 @@ public static class CalendarioEndpoints
             .ProducesErrores(403, 404);
 
         calendario.MapDelete("/{id_fecha}", async (
-                string id_fecha, BorrarFecha borrar, CancellationToken cancelacion) =>
+                string id_fecha, BorrarFecha borrar, RolActual rolActual, CancellationToken cancelacion) =>
             {
-                await borrar.Ejecutar(Entrada.IdDeRuta("id_fecha", id_fecha), cancelacion);
+                var id = Entrada.IdDeRuta("id_fecha", id_fecha);
+                var autor = await rolActual.Obtener(cancelacion);
+                await borrar.Ejecutar(id, autor.IdEmpleado, cancelacion);
                 return Results.NoContent();
             })
             .RequierePermiso(Permiso.CalendarioBorrar)

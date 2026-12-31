@@ -13,7 +13,7 @@ public interface IRolesDeEmpleados
     Task<bool> Asignar(Guid idEmpleado, Guid idRol, CancellationToken cancelacion);
 
     /// <returns>false si no tenía rol.</returns>
-    Task<bool> Quitar(Guid idEmpleado, CancellationToken cancelacion);
+    Task<bool> Quitar(Guid idEmpleado, Borrado borrado, CancellationToken cancelacion);
 
     Task<Guid?> EmpleadoDeUsuario(Guid idUsuario, CancellationToken cancelacion);
 }
@@ -23,7 +23,8 @@ public sealed class AdministrarRolDeEmpleado(
     IRolesDeEmpleados rolesDeEmpleados,
     ICatalogoRoles catalogo,
     ProtegerUltimoRh protegerUltimoRh,
-    ITransacciones transacciones)
+    ITransacciones transacciones,
+    TimeProvider reloj)
 {
     public async Task<MiRolDto> VerPropio(Guid idUsuario, CancellationToken cancelacion)
     {
@@ -76,12 +77,12 @@ public sealed class AdministrarRolDeEmpleado(
         return asignado!;
     }
 
-    public Task Quitar(Guid idEmpleado, CancellationToken cancelacion) =>
+    public Task Quitar(Guid idEmpleado, Guid idAutor, CancellationToken cancelacion) =>
         transacciones.Ejecutar(
             async () =>
             {
                 await protegerUltimoRh.Ejecutar(idEmpleado, cancelacion);
-                if (!await rolesDeEmpleados.Quitar(idEmpleado, cancelacion))
+                if (!await rolesDeEmpleados.Quitar(idEmpleado, new Borrado(idAutor, reloj.GetUtcNow()), cancelacion))
                 {
                     throw new RolNoAsignadoException(idEmpleado);
                 }

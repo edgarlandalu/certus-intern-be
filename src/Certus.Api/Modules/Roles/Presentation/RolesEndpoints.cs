@@ -155,11 +155,13 @@ public static class RolesEndpoints
         roles.MapDelete("/empleados/{id_empleado}", async (
                 string id_empleado,
                 AdministrarRolDeEmpleado administrar,
+                RolActual rolActual,
                 Auditar auditar,
                 CancellationToken cancelacion) =>
             {
                 var id = Entrada.IdDeRuta("id_empleado", id_empleado);
-                await administrar.Quitar(id, cancelacion);
+                var autor = await rolActual.Obtener(cancelacion);
+                await administrar.Quitar(id, autor.IdEmpleado, cancelacion);
                 await auditar.Registrar(Accion.RolQuitar, id);
                 return Results.NoContent();
             })

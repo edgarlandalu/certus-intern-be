@@ -31,11 +31,11 @@ public sealed class EditarFecha(IFechasCalendario fechas)
     }
 }
 
-public sealed class BorrarFecha(IFechasCalendario fechas)
+public sealed class BorrarFecha(IFechasCalendario fechas, TimeProvider reloj)
 {
-    public async Task Ejecutar(Guid id, CancellationToken cancelacion)
+    public async Task Ejecutar(Guid id, Guid idAutor, CancellationToken cancelacion)
     {
-        if (!await fechas.Borrar(id, cancelacion))
+        if (!await fechas.Borrar(id, new Borrado(idAutor, reloj.GetUtcNow()), cancelacion))
         {
             throw new FechaCalendarioNoEncontradaException(id);
         }

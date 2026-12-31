@@ -40,8 +40,8 @@ public sealed class RolesDeEmpleados(CertusDbContext db) : IRolesDeEmpleados
         return true;
     }
 
-    public async Task<bool> Quitar(Guid idEmpleado, CancellationToken cancelacion) =>
-        await db.Set<RolEmpleadoModel>().Where(r => r.IdEmpleado == idEmpleado).ExecuteDeleteAsync(cancelacion) > 0;
+    public async Task<bool> Quitar(Guid idEmpleado, Borrado borrado, CancellationToken cancelacion) =>
+        await db.Set<RolEmpleadoModel>().Where(r => r.IdEmpleado == idEmpleado).Borrar(borrado, cancelacion) > 0;
 
     public Task<Guid?> EmpleadoDeUsuario(Guid idUsuario, CancellationToken cancelacion) =>
         db.Set<UsuarioModel>().Where(u => u.Id == idUsuario).Select(u => u.IdEmpleado).SingleOrDefaultAsync(cancelacion);

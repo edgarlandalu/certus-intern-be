@@ -89,7 +89,9 @@ public sealed class HorarioConfiguration :
         tabla.Property(d => d.MinutosDescanso).HasColumnName("minutos_descanso");
         tabla.Property(d => d.DescansoCuenta).HasColumnName("descanso_cuenta");
         tabla.Referencia(typeof(HorarioModel), nameof(HorarioDiaModel.IdHorario));
-        tabla.HasIndex(d => new { d.IdHorario, d.Desde, d.DiaSemana }).IsUnique().HasDatabaseName("uq_horario_dias_dia");
+        tabla.HasIndex(d => new { d.IdHorario, d.Desde, d.DiaSemana }).IsUnique()
+            .HasFilter(BorradoLogico.SoloActivos).HasDatabaseName("uq_horario_dias_dia");
+        tabla.ConBorradoLogico(typeof(Empleado));
     }
 
     public void Configure(EntityTypeBuilder<AsignacionHorarioModel> tabla)
@@ -110,7 +112,8 @@ public sealed class HorarioConfiguration :
         tabla.HasIndex(a => a.IdEmpleado).HasDatabaseName("ix_asignaciones_horario_id_empleado");
         tabla.HasIndex(a => a.IdHorario).HasDatabaseName("ix_asignaciones_horario_id_horario");
         tabla.HasIndex(a => new { a.IdEmpleado, a.Desde }).IsUnique()
-            .HasFilter("[hasta] IS NULL").HasDatabaseName("uq_asignaciones_horario_fija");
+            .HasFilter($"[hasta] IS NULL AND {BorradoLogico.SoloActivos}").HasDatabaseName("uq_asignaciones_horario_fija");
+        tabla.ConBorradoLogico(typeof(Empleado), conMotivo: true);
     }
 
     public void Configure(EntityTypeBuilder<CambioHorarioModel> tabla)
@@ -128,6 +131,8 @@ public sealed class HorarioConfiguration :
         tabla.Property(c => c.CreadoEn).HasColumnName("creado_en");
         tabla.Referencia(typeof(Empleado), nameof(CambioHorarioModel.IdEmpleado));
         tabla.Referencia(typeof(Empleado), nameof(CambioHorarioModel.IdAutor));
-        tabla.HasIndex(c => new { c.IdEmpleado, c.Fecha }).IsUnique().HasDatabaseName("uq_cambios_horario_dia");
+        tabla.HasIndex(c => new { c.IdEmpleado, c.Fecha }).IsUnique()
+            .HasFilter(BorradoLogico.SoloActivos).HasDatabaseName("uq_cambios_horario_dia");
+        tabla.ConBorradoLogico(typeof(Empleado), conMotivo: true);
     }
 }

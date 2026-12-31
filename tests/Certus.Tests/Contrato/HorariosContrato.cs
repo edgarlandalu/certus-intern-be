@@ -207,8 +207,8 @@ public sealed class HorariosContrato
         await Asignar(rh, temporal, Lunes.AddDays(13), Lunes.AddDays(20), ana).Espera(409);
         await rh.Enviar("PATCH", $"{Asignaciones}/{creadas[0].Id()}", Json(new { hasta = Lunes })).Rechaza(
             422, "Solo una asignación temporal tiene fecha final");
-        await rh.Enviar("DELETE", $"{Asignaciones}/{suya}").Espera(204);
-        await rh.Enviar("DELETE", $"{Asignaciones}/{suya}").Rechaza(404, $"Asignación con id {suya} no encontrada");
+        await Borrar(rh, suya).Espera(204);
+        await Borrar(rh, suya).Rechaza(404, $"Asignación con id {suya} no encontrada");
 
         // Un día: descansa el viernes y trabaja el domingo.
         var (viernes, domingo) = (Lunes.AddDays(4), Lunes.AddDays(6));
@@ -262,13 +262,13 @@ public sealed class HorariosContrato
 
         // Las de otras áreas responden como si no existieran.
         var ajena = (await Asignar(rh, horario, Lunes, null, ajeno).Espera(201))[0].Id();
-        await coordinador.Cliente.Enviar("DELETE", $"{Asignaciones}/{ajena}").Rechaza(404, $"Asignación con id {ajena} no encontrada");
+        await Borrar(coordinador.Cliente, ajena).Rechaza(404, $"Asignación con id {ajena} no encontrada");
         await coordinador.Cliente.Enviar("PATCH", $"{Asignaciones}/{ajena}", Json(new { hasta = Lunes }))
             .Rechaza(404, $"Asignación con id {ajena} no encontrada");
 
         // Tampoco cambia el suyo al editar el horario que tiene.
         var propia = (await Asignar(rh, horario, Hoy, null, coordinador).Espera(201))[0].Id();
-        await coordinador.Cliente.Enviar("DELETE", $"{Asignaciones}/{propia}").Rechaza(403, Propio);
+        await Borrar(coordinador.Cliente, propia).Rechaza(403, Propio);
         await CambiarDias(coordinador.Cliente, horario, Lunes, Dias(1, 4)).Rechaza(403, Propio);
         await CambiarDias(rh, horario, Lunes, Dias(1, 5, "16:31")).Espera(200);
 
@@ -276,7 +276,7 @@ public sealed class HorariosContrato
         Assert.Equal(["Ana Pérez", "Carla Pérez"], await EnRevision(coordinador.Cliente));
         Assert.Contains("Ana Pérez", await EnRevision(rh));
         Assert.Equal(3, (await EnRevision(rh)).Length);
-        await rh.Enviar("DELETE", $"{Asignaciones}/{ajena}").Espera(204);
+        await Borrar(rh, ajena).Espera(204);
 
         async Task<string?[]> EnRevision(HttpClient cliente) =>
         [
@@ -321,6 +321,8 @@ public sealed class HorariosContrato
                 CambiarDia(otra, deRh, fecha, Descanso).Espera(200),
                 CambiarDias(rh, uno, fecha, Dias(1, 3)).Espera(200),
                 Asignar(otra, dos, fecha, fecha, beto, ana).Espera(201));
+            await Task.WhenAll(
+                CambiarDia(rh, deOtra, fecha, null).Espera(204), CambiarDia(otra, deRh, fecha, null).Espera(204));
         }
     }
 
@@ -340,9 +342,11 @@ public sealed class HorariosContrato
             "body.empleados");
         await Campo("PATCH", $"{Asignaciones}/abc", "{}", "path.id_asignacion");
         await Campo("PATCH", $"{Asignaciones}/{id}", "{}", "body.hasta");
+        await Campo("DELETE", $"{Asignaciones}/{id}", "{}", "body.motivo");
         await Campo("PUT", "horarios/empleados/abc/dias/ayer", "{}", "path.id_empleado", "path.fecha");
         var dia = $"horarios/empleados/{id}/dias/{Lunes:yyyy-MM-dd}";
         await Campo("PUT", dia, "{}", "body.descansa", "body.motivo");
+        await Campo("DELETE", dia, """{"motivo":" ","x":1}""", "body.motivo", "body.x");
         await Campo("PUT", dia, """{"descansa":false,"motivo":"x"}""",
             "body.entrada", "body.salida", "body.minutos_descanso", "body.descanso_cuenta");
         await Campo("PUT", dia, """{"descansa":true,"motivo":"x","entrada":"08:00"}""", "body.entrada");
@@ -357,6 +361,8 @@ public sealed class HorariosContrato
         async Task Campo(string metodo, string destino, string cuerpo, params string[] campos) =>
             Assert.Equal(campos, Campos(await rh.Enviar(metodo, destino, cuerpo).Espera(422)));
     }
+
+    private const string MotivoDeBorrado = """{"motivo":"Se capturó mal"}""";
 
     private static readonly object Descanso = new { descansa = true, motivo = "Trámite" };
 
@@ -379,7 +385,10 @@ public sealed class HorariosContrato
         cliente.Enviar(
             cambio is null ? "DELETE" : "PUT",
             $"horarios/empleados/{empleado}/dias/{fecha:yyyy-MM-dd}",
-            cambio is null ? null : Json(cambio));
+            cambio is null ? MotivoDeBorrado : Json(cambio));
+
+    private static Task<HttpResponseMessage> Borrar(HttpClient cliente, Guid asignacion) =>
+        cliente.Enviar("DELETE", $"{Asignaciones}/{asignacion}", MotivoDeBorrado);
 
     private static async Task<Guid> Crear(HttpClient rh, object[] dias) =>
         (await rh.Enviar("POST", "horarios/", Json(new { nombre = Unico(), desde = Hoy, dias })).Espera(201)).Id();

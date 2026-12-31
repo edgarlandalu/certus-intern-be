@@ -74,13 +74,14 @@ public sealed class RepositorioAsignaciones(CertusDbContext db) : IAsignaciones
     public Task MoverFinal(Guid id, DateOnly hasta, CancellationToken cancelacion) =>
         Tabla.Where(a => a.Id == id).ExecuteUpdateAsync(fila => fila.SetProperty(a => a.Hasta, hasta), cancelacion);
 
-    public Task Borrar(Guid id, CancellationToken cancelacion) =>
-        Tabla.Where(a => a.Id == id).ExecuteDeleteAsync(cancelacion);
+    public Task Borrar(Guid id, Borrado borrado, CancellationToken cancelacion) =>
+        Tabla.Where(a => a.Id == id).Borrar(borrado, cancelacion);
 
     public async Task GuardarCambio(
         Guid idEmpleado, CambioDeDia cambio, Rastro rastro, CancellationToken cancelacion)
     {
-        await BorrarCambio(idEmpleado, cambio.Fecha, cancelacion);
+        var reemplazo = new Borrado(rastro.IdAutor, rastro.Fecha, rastro.Motivo);
+        await BorrarCambio(idEmpleado, cambio.Fecha, reemplazo, cancelacion);
         db.Add(new CambioHorarioModel
         {
             Id = Guid.NewGuid(),
@@ -97,8 +98,9 @@ public sealed class RepositorioAsignaciones(CertusDbContext db) : IAsignaciones
         await db.SaveChangesAsync(cancelacion);
     }
 
-    public Task BorrarCambio(Guid idEmpleado, DateOnly fecha, CancellationToken cancelacion) =>
-        TablaCambios.Where(c => c.IdEmpleado == idEmpleado && c.Fecha == fecha).ExecuteDeleteAsync(cancelacion);
+    public Task BorrarCambio(
+        Guid idEmpleado, DateOnly fecha, Borrado borrado, CancellationToken cancelacion) =>
+        TablaCambios.Where(c => c.IdEmpleado == idEmpleado && c.Fecha == fecha).Borrar(borrado, cancelacion);
 
     private static Jornada? Jornada(CambioHorarioModel cambio) =>
         cambio is { Entrada: { } entrada, Salida: { } salida, MinutosDescanso: { } minutos, DescansoCuenta: { } cuenta }

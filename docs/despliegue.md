@@ -185,6 +185,9 @@ Antes de cada despliegue: anota la versión en uso, conserva su imagen y haz un 
    ```
 3. Arranca la imagen anterior y comprueba `/api/v1/health/ready` y un inicio de sesión.
 
+**No arranques una imagen anterior a la migración `BorradoLogico` sin revertirla:** no conoce `estatus` y trataría como activo lo borrado,
+incluidos los roles quitados. Al revertirla, lo borrado se elimina definitivamente.
+
 Lee antes el script: si borra tablas o columnas, se pierden sus datos. En ese caso, o si los datos quedaron dañados, restaura el
 respaldo. Se pierde lo capturado desde el último respaldo de log.
 

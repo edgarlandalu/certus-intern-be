@@ -50,9 +50,9 @@ public sealed class RepositorioHorarios(CertusDbContext db) : IHorarios
         }
     }
 
-    public async Task GuardarDias(Guid id, DiasDeHorario dias, CancellationToken cancelacion)
+    public async Task GuardarDias(Guid id, DiasDeHorario dias, Borrado reemplazo, CancellationToken cancelacion)
     {
-        await TablaDias.Where(d => d.IdHorario == id && d.Desde == dias.Desde).ExecuteDeleteAsync(cancelacion);
+        await TablaDias.Where(d => d.IdHorario == id && d.Desde == dias.Desde).Borrar(reemplazo, cancelacion);
         db.AddRange(Filas(id, dias));
         await db.SaveChangesAsync(cancelacion);
     }

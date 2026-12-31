@@ -59,7 +59,9 @@ public sealed class RolConfiguration :
         tabla.Property(r => r.IdRol).HasColumnName("id_rol");
         tabla.Referencia(typeof(Empleado), nameof(RolEmpleadoModel.IdEmpleado), DeleteBehavior.Cascade);
         tabla.Referencia(typeof(RolCatalogoModel), nameof(RolEmpleadoModel.IdRol));
-        tabla.HasIndex(r => r.IdEmpleado).IsUnique().HasDatabaseName("uq_roles_empleados_id_empleado");
+        tabla.HasIndex(r => r.IdEmpleado).IsUnique()
+            .HasFilter(BorradoLogico.SoloActivos).HasDatabaseName("uq_roles_empleados_id_empleado");
+        tabla.ConBorradoLogico(typeof(Empleado));
     }
 
     public void Configure(EntityTypeBuilder<PermisosRolModel> tabla)

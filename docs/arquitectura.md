@@ -120,10 +120,25 @@ erDiagram
   empleados ||--o{ cambios_horario : "cambio de un día"
 ```
 
-Sin relaciones: `auditoria`, para que el rastro sobreviva a quien se borra; `intentos_login`, que cuenta también correos sin cuenta; y
-`fechas_calendario`.
+Sin relaciones: `auditoria`, para que el rastro sobreviva a quien se borra, e `intentos_login`, que cuenta también correos sin cuenta.
+El diagrama omite `id_borrado_por`, que apunta a `empleados`.
 
 El esquema solo lo cambia una migración de EF. La API no migra al arrancar.
+
+### Borrado lógico
+
+En `asignaciones_horario`, `cambios_horario`, `horario_dias`, `fechas_calendario` y `roles_empleados`, borrar conserva la fila:
+
+| Columna | Guarda |
+|---|---|
+| `estatus` | 1 activo, 0 inactivo |
+| `borrado_en`, `id_borrado_por` | Cuándo se borró y qué empleado lo hizo |
+| `motivo_borrado` | La razón. Solo en `asignaciones_horario` y `cambios_horario` |
+
+- `ConBorradoLogico` agrega las columnas y un filtro: ninguna consulta de EF devuelve lo borrado. El SQL directo debe filtrar `estatus = 1`.
+- Se borra con `Borrar(new Borrado(...))`, nunca con `ExecuteDelete`. Los índices únicos solo revisan lo activo.
+- `horarios`, `roles_catalogo`, `motivos_permiso` y `detalle_departamentos_jefes` se dan de baja con su propia columna.
+- Borrar a un empleado sin historial sí elimina sus filas de `roles_empleados`. No se borra a quien borró datos de otros (409).
 
 ## Piezas compartidas
 
@@ -135,6 +150,7 @@ Revisa esta lista antes de crear algo nuevo.
 | Distinguir en un `PATCH` lo no enviado de `null` | `Shared/Campo.cs` |
 | Listar, buscar, crear, editar y borrar un registro | `Shared/Repositorio.cs` |
 | Guardar todo o nada | `Shared/Transacciones.cs` |
+| Borrar sin perder la fila | `Shared/BorradoLogico.cs` |
 | Hacer esperar a cambios simultáneos | `Shared/Bloqueos.cs` |
 | Paginar y buscar sin acentos | `Shared/Pagina.cs` y `Shared/Consultas.cs` |
 | Normalizar y validar correos | `Shared/Correo.cs` |

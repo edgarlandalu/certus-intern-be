@@ -251,7 +251,8 @@ Decide qué puede hacer cada usuario y sobre qué empleados. Todos los demás m�
 - Un rol nuevo parte de un **rol base** distinto de RH, que no se puede cambiar. De él hereda a quién ve y qué aprueba. Por
   ejemplo, un «Supervisor» con base `COORDINADOR` se comporta como coordinador, con sus propios permisos.
 - En la API, `rol` es siempre el rol base y `nombre`, el texto visible.
-- Un empleado tiene un solo rol. No se da de baja un rol asignado (409), y el nombre de uno dado de baja queda reservado.
+- Un empleado tiene un solo rol. Quitárselo es un [borrado lógico](arquitectura.md#borrado-lógico); asignarle otro reemplaza el actual, sin
+  conservarlo. No se da de baja un rol asignado (409), y el nombre de uno dado de baja queda reservado.
 
 **Permisos iniciales**
 
@@ -304,7 +305,8 @@ Reúne en una consulta los descansos obligatorios, las fechas que registra RH y 
   no bisiestos.
 - RH registra dos tipos: `DESCANSO_OFICIAL`, que no cuenta como día de vacaciones, y `EVENTO_INTERNO`, que sí cuenta.
 
-**Tabla `fechas_calendario`:** `titulo`, `fecha`, `tipo` y `descripcion`.
+**Tabla `fechas_calendario`:** `titulo`, `fecha`, `tipo`, `descripcion` y las columnas del
+[borrado lógico](arquitectura.md#borrado-lógico).
 
 **Efecto en otros módulos:** agregar o quitar un `DESCANSO_OFICIAL` no recalcula solicitudes ya creadas.
 
@@ -348,6 +350,8 @@ en su [plan](planes/horarios-desarrollo.md).
 - Cada cambio revisa la ley en los días que toca, junto con los que ya tenía la persona.
 - RH alcanza a todos; los demás, a los departamentos a su cargo. Fuera del alcance responde 404.
 - **Nadie cambia su propio horario (403)**, tampoco al editar los días de uno que tiene asignado.
+- Borrar una asignación, quitar o reemplazar el cambio de un día y reemplazar los días de un horario son
+  [borrados lógicos](arquitectura.md#borrado-lógico). Los dos `DELETE` piden `{"motivo"}`.
 - `motivo` es obligatorio y `acuerdo`, opcional. En `auditoria` quedan como `horario.asignar` y `horario.cambiar_dia`, con el id de la persona.
 
 ## vacaciones

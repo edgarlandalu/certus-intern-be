@@ -22,7 +22,8 @@ public sealed class CambiarDiasDeHorario(
                 await horarios.Bloquear(id, cancelacion);
                 cambiado = (await horarios.Exigir(id, cancelacion)).ConDias(dias, reloj.Hoy());
                 await ExigirQueQuepa(usuario, cambiado, dias.Desde, cancelacion);
-                await horarios.GuardarDias(id, dias, cancelacion);
+                await horarios.GuardarDias(
+                    id, dias, new Borrado(usuario.IdEmpleado, reloj.GetUtcNow()), cancelacion);
             },
             cancelacion);
         return HorarioDto.De(cambiado!, reloj.Hoy());
@@ -33,7 +34,9 @@ public sealed class CambiarDiasDeHorario(
     {
         var ids = await asignaciones.PersonasCon([horario.Id], cancelacion);
         var personas = await personal.Buscar(ids, cancelacion);
-        await asignaciones.BloquearPersonas(ids, cancelacion);
+
+        // Al guardar, la base bloquea también a quien hace el cambio: se toma aquí para respetar el orden.
+        await asignaciones.BloquearPersonas([.. ids, usuario.IdEmpleado], cancelacion);
         var vigentes = await asignaciones.DePersonas(ids, cancelacion);
         if (vigentes.TryGetValue(usuario.IdEmpleado, out var propio) && propio.Usa(horario.Id, desde))
         {

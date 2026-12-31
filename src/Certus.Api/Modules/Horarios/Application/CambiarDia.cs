@@ -52,15 +52,17 @@ public sealed class CambiarDia(
     }
 
     /// <summary>Ese día vuelve a regir su horario.</summary>
-    public async Task Quitar(Guid idUsuario, Guid idEmpleado, DateOnly fecha, CancellationToken cancelacion)
+    public async Task Quitar(
+        Guid idUsuario, Guid idEmpleado, DateOnly fecha, string motivo, CancellationToken cancelacion)
     {
-        await personasACargo.Exigir(idUsuario, [idEmpleado], cancelacion);
+        var (idAutor, _) = await personasACargo.Exigir(idUsuario, [idEmpleado], cancelacion);
         await transacciones.Ejecutar(
             async () =>
             {
-                await asignaciones.BloquearPersonas([idEmpleado], cancelacion);
+                await asignaciones.BloquearPersonas([idEmpleado, idAutor], cancelacion);
                 (await asignaciones.DePersonas([idEmpleado], cancelacion))[idEmpleado].SinCambio(fecha, reloj.Hoy());
-                await asignaciones.BorrarCambio(idEmpleado, fecha, cancelacion);
+                var borrado = new Borrado(idAutor, reloj.GetUtcNow(), motivo);
+                await asignaciones.BorrarCambio(idEmpleado, fecha, borrado, cancelacion);
             },
             cancelacion);
     }

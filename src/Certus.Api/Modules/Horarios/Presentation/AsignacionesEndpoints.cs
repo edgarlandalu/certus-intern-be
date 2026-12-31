@@ -63,18 +63,21 @@ public static class AsignacionesEndpoints
 
         asignaciones.MapDelete("/{id_asignacion}", async (
                 string id_asignacion,
+                HttpRequest peticion,
                 ClaimsPrincipal usuario,
                 AsignarHorario asignar,
                 Auditar auditar,
                 CancellationToken cancelacion) =>
             {
                 var id = Entrada.IdDeRuta("id_asignacion", id_asignacion);
-                var idEmpleado = await asignar.Borrar(usuario.IdUsuario(), id, cancelacion);
-                await auditar.Registrar(Accion.HorarioAsignar, idEmpleado);
+                var motivo = await AsignacionesEntrada.LeerMotivoDeBorrado(peticion, cancelacion);
+                var idEmpleado = await asignar.Borrar(usuario.IdUsuario(), id, motivo, cancelacion);
+                await auditar.Registrar(Accion.HorarioAsignar, idEmpleado, ["motivo"]);
                 return Results.NoContent();
             })
             .RequierePermiso(Permiso.HorariosAsignar)
             .WithSummary("Borrar una asignación que empieza hoy o después")
+            .DocumentaCuerpo<BorrarRequest>()
             .Produces(204)
             .ProducesErrores(403, 404);
     }
@@ -107,18 +110,21 @@ public static class AsignacionesEndpoints
         dia.MapDelete("", async (
                 string id_empleado,
                 string fecha,
+                HttpRequest peticion,
                 ClaimsPrincipal usuario,
                 CambiarDia cambiar,
                 Auditar auditar,
                 CancellationToken cancelacion) =>
             {
                 var (id, dia) = AsignacionesEntrada.LeerRutaDeDia(id_empleado, fecha);
-                await cambiar.Quitar(usuario.IdUsuario(), id, dia, cancelacion);
-                await auditar.Registrar(Accion.HorarioCambiarDia, id);
+                var motivo = await AsignacionesEntrada.LeerMotivoDeBorrado(peticion, cancelacion);
+                await cambiar.Quitar(usuario.IdUsuario(), id, dia, motivo, cancelacion);
+                await auditar.Registrar(Accion.HorarioCambiarDia, id, ["motivo"]);
                 return Results.NoContent();
             })
             .RequierePermiso(Permiso.HorariosAsignar)
             .WithSummary("Quitar el cambio de un día")
+            .DocumentaCuerpo<BorrarRequest>()
             .Produces(204)
             .ProducesErrores(403, 404);
     }

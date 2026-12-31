@@ -5,41 +5,21 @@ using Certus.Api.Modules.Auditoria.Domain;
 using Certus.Api.Modules.Auth.Domain;
 using Certus.Api.Modules.Empleados.Domain;
 using Certus.Api.Shared;
-using Certus.Tests.Contrato;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Certus.Tests;
 
-/// <summary>Las que necesitan SQL Server crean una base propia y la borran al terminar.</summary>
-public sealed class ComandosTests : IAsyncDisposable
+public sealed class ComandosTests : ConBasePropia
 {
-    private static readonly string? Servidor = Environment.GetEnvironmentVariable("PRUEBAS_SQL");
     private static readonly DatosPrimerRh Rosa = new(" Rosa@Certus.mx ", "Rosa", "Gil", "inicial123");
-
-    private readonly WebApplicationFactory<Program> _api = new WebApplicationFactory<Program>()
-        .WithWebHostBuilder(host => host
-            .UseSetting("ConnectionStrings:Certus", $"{Servidor ?? "Server=x"};Database=certus_prueba_{Guid.NewGuid():N}")
-            .UseSetting("CORS_ORIGINS", "http://frontend.test"));
-
-    public async ValueTask DisposeAsync()
-    {
-        if (Servidor is not null)
-        {
-            await EnBase(db => db.Database.EnsureDeletedAsync(Cancelacion));
-        }
-
-        await _api.DisposeAsync();
-    }
 
     /// <summary>Si falla, genera la migración que falta con <c>dotnet ef migrations add</c>.</summary>
     [Fact]
     public void Las_migraciones_incluyen_todo_el_modelo()
     {
-        using var alcance = _api.Services.CreateScope();
+        using var alcance = Servicios.CreateScope();
 
         Assert.False(alcance.ServiceProvider.GetRequiredService<CertusDbContext>().Database.HasPendingModelChanges());
     }
@@ -89,27 +69,9 @@ public sealed class ComandosTests : IAsyncDisposable
             Ejecutar<SembrarPrueba>(comando => comando.Ejecutar(permitido, Cancelacion));
     }
 
-    private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
-
-    private async Task<string> Ejecutar<TComando>(Func<TComando, Task<string>> ejecutar)
-        where TComando : notnull
-    {
-        await using var alcance = _api.Services.CreateAsyncScope();
-        return await ejecutar(alcance.ServiceProvider.GetRequiredService<TComando>());
-    }
-
-    private async Task EnBase(Func<CertusDbContext, Task> accion)
-    {
-        await using var alcance = _api.Services.CreateAsyncScope();
-        await accion(alcance.ServiceProvider.GetRequiredService<CertusDbContext>());
-    }
-
     private async Task<string?> RolAlEntrar(string email, string password)
     {
-        using var cliente = _api.CreateClient();
-        var sesion = await cliente.PostAsJsonAsync("/api/v1/auth/login", new { email, password }, Cancelacion);
-        var token = (await sesion.Content.ReadFromJsonAsync<JsonElement>(Cancelacion)).GetProperty("token").GetString();
-        cliente.DefaultRequestHeaders.Authorization = new("Bearer", token);
-        return (await cliente.GetFromJsonAsync<JsonElement>("/api/v1/roles/me", Cancelacion)).GetProperty("rol").GetString();
+        using var cliente = await Entrar(email, password);
+        return (await cliente.GetFromJsonAsync<JsonElement>("roles/me", Cancelacion)).GetProperty("rol").GetString();
     }
 }

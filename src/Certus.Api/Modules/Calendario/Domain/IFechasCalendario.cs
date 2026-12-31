@@ -1,3 +1,5 @@
+using Certus.Api.Shared;
+
 namespace Certus.Api.Modules.Calendario.Domain;
 
 public interface IFechasCalendario
@@ -12,5 +14,5 @@ public interface IFechasCalendario
     Task<bool> Actualizar(FechaCalendario fecha, CancellationToken cancelacion);
 
     /// <returns>false si la fecha no existe.</returns>
-    Task<bool> Borrar(Guid id, CancellationToken cancelacion);
+    Task<bool> Borrar(Guid id, Borrado borrado, CancellationToken cancelacion);
 }

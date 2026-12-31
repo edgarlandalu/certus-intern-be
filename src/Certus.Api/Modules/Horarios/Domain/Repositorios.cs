@@ -1,3 +1,5 @@
+using Certus.Api.Shared;
+
 namespace Certus.Api.Modules.Horarios.Domain;
 
 /// <summary>Los horarios vienen con sus versiones en orden de fecha.</summary>
@@ -22,7 +24,7 @@ public interface IHorarios
     Task Editar(Guid id, string? nombre, bool? activo, CancellationToken cancelacion);
 
     /// <summary>Reemplaza los días que empiezan en esa misma fecha. Se llama en una transacción.</summary>
-    Task GuardarDias(Guid id, DiasDeHorario dias, CancellationToken cancelacion);
+    Task GuardarDias(Guid id, DiasDeHorario dias, Borrado reemplazo, CancellationToken cancelacion);
 }
 
 /// <summary>Por qué se cambió el horario de una persona, y quién y cuándo lo hizo.</summary>
@@ -52,10 +54,10 @@ public interface IAsignaciones
 
     Task MoverFinal(Guid id, DateOnly hasta, CancellationToken cancelacion);
 
-    Task Borrar(Guid id, CancellationToken cancelacion);
+    Task Borrar(Guid id, Borrado borrado, CancellationToken cancelacion);
 
     /// <summary>Reemplaza el cambio que ya tuviera ese día. Se llama en una transacción.</summary>
     Task GuardarCambio(Guid idEmpleado, CambioDeDia cambio, Rastro rastro, CancellationToken cancelacion);
 
-    Task BorrarCambio(Guid idEmpleado, DateOnly fecha, CancellationToken cancelacion);
+    Task BorrarCambio(Guid idEmpleado, DateOnly fecha, Borrado borrado, CancellationToken cancelacion);
 }

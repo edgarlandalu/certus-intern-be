@@ -69,7 +69,7 @@ public sealed class AsignarHorario(
             idUsuario,
             id,
             actual => actual.ConFinal(id, hasta, reloj.Hoy()),
-            () => asignaciones.MoverFinal(id, hasta, cancelacion),
+            _ => asignaciones.MoverFinal(id, hasta, cancelacion),
             cancelacion);
         var movida = vigente.Asignaciones.Single(asignacion => asignacion.Id == id);
         var avisos = await avisosDePersona.De(
@@ -78,19 +78,19 @@ public sealed class AsignarHorario(
     }
 
     /// <returns>La persona que la tenía.</returns>
-    public async Task<Guid> Borrar(Guid idUsuario, Guid id, CancellationToken cancelacion) =>
+    public async Task<Guid> Borrar(Guid idUsuario, Guid id, string motivo, CancellationToken cancelacion) =>
         (await Modificar(
             idUsuario,
             id,
             actual => actual.Sin(id, reloj.Hoy()),
-            () => asignaciones.Borrar(id, cancelacion),
+            idAutor => asignaciones.Borrar(id, new Borrado(idAutor, reloj.GetUtcNow(), motivo), cancelacion),
             cancelacion)).IdEmpleado;
 
     private async Task<(Guid IdEmpleado, HorarioVigente Vigente)> Modificar(
         Guid idUsuario,
         Guid id,
         Func<HorarioVigente, HorarioVigente> cambiar,
-        Func<Task> guardar,
+        Func<Guid, Task> guardar,
         CancellationToken cancelacion)
     {
         if (await asignaciones.Buscar(id, cancelacion) is not var (idEmpleado, idHorario))
@@ -98,9 +98,10 @@ public sealed class AsignarHorario(
             throw new AsignacionNoEncontradaException(id);
         }
 
+        Guid idAutor;
         try
         {
-            await personasACargo.Exigir(idUsuario, [idEmpleado], cancelacion);
+            (idAutor, _) = await personasACargo.Exigir(idUsuario, [idEmpleado], cancelacion);
         }
         catch (PersonaNoEncontradaException) // No revela de quién es.
         {
@@ -112,7 +113,7 @@ public sealed class AsignarHorario(
             async () =>
             {
                 await horarios.Bloquear(idHorario, cancelacion);
-                await asignaciones.BloquearPersonas([idEmpleado], cancelacion);
+                await asignaciones.BloquearPersonas([idEmpleado, idAutor], cancelacion);
                 var actual = (await asignaciones.DePersonas([idEmpleado], cancelacion))[idEmpleado];
                 if (actual.Asignaciones.All(asignacion => asignacion.Id != id)) // La borraron después de buscarla.
                 {
@@ -120,7 +121,7 @@ public sealed class AsignarHorario(
                 }
 
                 cambiado = cambiar(actual);
-                await guardar();
+                await guardar(idAutor);
             },
             cancelacion);
         return (idEmpleado, cambiado!);

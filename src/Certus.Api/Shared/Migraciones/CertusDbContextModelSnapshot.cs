@@ -129,14 +129,28 @@ namespace Certus.Api.Shared.Migraciones
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("BorradoEn")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("borrado_en");
+
                     b.Property<string>("Descripcion")
                         .IsUnicode(false)
                         .HasColumnType("varchar(max)")
                         .HasColumnName("descripcion");
 
+                    b.Property<bool>("Estatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("estatus");
+
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date")
                         .HasColumnName("fecha");
+
+                    b.Property<Guid?>("IdBorradoPor")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_borrado_por");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
@@ -336,6 +350,10 @@ namespace Certus.Api.Shared.Migraciones
                         .HasColumnType("varchar(255)")
                         .HasColumnName("acuerdo");
 
+                    b.Property<DateTimeOffset?>("BorradoEn")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("borrado_en");
+
                     b.Property<DateTimeOffset>("CreadaEn")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("creada_en");
@@ -344,6 +362,12 @@ namespace Certus.Api.Shared.Migraciones
                         .HasColumnType("date")
                         .HasColumnName("desde");
 
+                    b.Property<bool>("Estatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("estatus");
+
                     b.Property<DateOnly?>("Hasta")
                         .HasColumnType("date")
                         .HasColumnName("hasta");
@@ -351,6 +375,10 @@ namespace Certus.Api.Shared.Migraciones
                     b.Property<Guid>("IdAutor")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id_autor");
+
+                    b.Property<Guid?>("IdBorradoPor")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_borrado_por");
 
                     b.Property<Guid>("IdEmpleado")
                         .HasColumnType("uniqueidentifier")
@@ -367,6 +395,12 @@ namespace Certus.Api.Shared.Migraciones
                         .HasColumnType("varchar(255)")
                         .HasColumnName("motivo");
 
+                    b.Property<string>("MotivoBorrado")
+                        .HasMaxLength(255)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("motivo_borrado");
+
                     b.HasKey("Id");
 
                     b.HasIndex("IdEmpleado")
@@ -378,7 +412,7 @@ namespace Certus.Api.Shared.Migraciones
                     b.HasIndex("IdEmpleado", "Desde")
                         .IsUnique()
                         .HasDatabaseName("uq_asignaciones_horario_fija")
-                        .HasFilter("[hasta] IS NULL");
+                        .HasFilter("[hasta] IS NULL AND [estatus] = 1");
 
                     b.ToTable("asignaciones_horario", (string)null);
                 });
@@ -389,6 +423,10 @@ namespace Certus.Api.Shared.Migraciones
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("BorradoEn")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("borrado_en");
 
                     b.Property<DateTimeOffset>("CreadoEn")
                         .HasColumnType("datetimeoffset")
@@ -403,6 +441,12 @@ namespace Certus.Api.Shared.Migraciones
                         .HasColumnType("time(0)")
                         .HasColumnName("entrada");
 
+                    b.Property<bool>("Estatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("estatus");
+
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date")
                         .HasColumnName("fecha");
@@ -410,6 +454,10 @@ namespace Certus.Api.Shared.Migraciones
                     b.Property<Guid>("IdAutor")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id_autor");
+
+                    b.Property<Guid?>("IdBorradoPor")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_borrado_por");
 
                     b.Property<Guid>("IdEmpleado")
                         .HasColumnType("uniqueidentifier")
@@ -426,6 +474,12 @@ namespace Certus.Api.Shared.Migraciones
                         .HasColumnType("varchar(255)")
                         .HasColumnName("motivo");
 
+                    b.Property<string>("MotivoBorrado")
+                        .HasMaxLength(255)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("motivo_borrado");
+
                     b.Property<TimeOnly?>("Salida")
                         .HasPrecision(0)
                         .HasColumnType("time(0)")
@@ -435,7 +489,8 @@ namespace Certus.Api.Shared.Migraciones
 
                     b.HasIndex("IdEmpleado", "Fecha")
                         .IsUnique()
-                        .HasDatabaseName("uq_cambios_horario_dia");
+                        .HasDatabaseName("uq_cambios_horario_dia")
+                        .HasFilter("[estatus] = 1");
 
                     b.ToTable("cambios_horario", (string)null);
                 });
@@ -446,6 +501,10 @@ namespace Certus.Api.Shared.Migraciones
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("BorradoEn")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("borrado_en");
 
                     b.Property<bool>("DescansoCuenta")
                         .HasColumnType("bit")
@@ -464,6 +523,16 @@ namespace Certus.Api.Shared.Migraciones
                         .HasColumnType("time(0)")
                         .HasColumnName("entrada");
 
+                    b.Property<bool>("Estatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("estatus");
+
+                    b.Property<Guid?>("IdBorradoPor")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_borrado_por");
+
                     b.Property<Guid>("IdHorario")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id_horario");
@@ -481,7 +550,8 @@ namespace Certus.Api.Shared.Migraciones
 
                     b.HasIndex("IdHorario", "Desde", "DiaSemana")
                         .IsUnique()
-                        .HasDatabaseName("uq_horario_dias_dia");
+                        .HasDatabaseName("uq_horario_dias_dia")
+                        .HasFilter("[estatus] = 1");
 
                     b.ToTable("horario_dias", (string)null);
                 });
@@ -787,6 +857,20 @@ namespace Certus.Api.Shared.Migraciones
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("BorradoEn")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("borrado_en");
+
+                    b.Property<bool>("Estatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("estatus");
+
+                    b.Property<Guid?>("IdBorradoPor")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_borrado_por");
+
                     b.Property<Guid>("IdEmpleado")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id_empleado");
@@ -799,7 +883,8 @@ namespace Certus.Api.Shared.Migraciones
 
                     b.HasIndex("IdEmpleado")
                         .IsUnique()
-                        .HasDatabaseName("uq_roles_empleados_id_empleado");
+                        .HasDatabaseName("uq_roles_empleados_id_empleado")
+                        .HasFilter("[estatus] = 1");
 
                     b.ToTable("roles_empleados", (string)null);
                 });
@@ -1089,6 +1174,14 @@ namespace Certus.Api.Shared.Migraciones
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Certus.Api.Modules.Calendario.Domain.FechaCalendario", b =>
+                {
+                    b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
+                        .WithMany()
+                        .HasForeignKey("IdBorradoPor")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
             modelBuilder.Entity("Certus.Api.Modules.Empleados.Domain.Empleado", b =>
                 {
                     b.HasOne("Certus.Api.Modules.Organizacion.Domain.Departamento", null)
@@ -1122,6 +1215,11 @@ namespace Certus.Api.Shared.Migraciones
 
                     b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
                         .WithMany()
+                        .HasForeignKey("IdBorradoPor")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
+                        .WithMany()
                         .HasForeignKey("IdEmpleado")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
@@ -1143,6 +1241,11 @@ namespace Certus.Api.Shared.Migraciones
 
                     b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
                         .WithMany()
+                        .HasForeignKey("IdBorradoPor")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
+                        .WithMany()
                         .HasForeignKey("IdEmpleado")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
@@ -1150,6 +1253,11 @@ namespace Certus.Api.Shared.Migraciones
 
             modelBuilder.Entity("Certus.Api.Modules.Horarios.Infrastructure.HorarioDiaModel", b =>
                 {
+                    b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
+                        .WithMany()
+                        .HasForeignKey("IdBorradoPor")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Certus.Api.Modules.Horarios.Infrastructure.HorarioModel", null)
                         .WithMany()
                         .HasForeignKey("IdHorario")
@@ -1217,6 +1325,11 @@ namespace Certus.Api.Shared.Migraciones
 
             modelBuilder.Entity("Certus.Api.Modules.Roles.Infrastructure.RolEmpleadoModel", b =>
                 {
+                    b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
+                        .WithMany()
+                        .HasForeignKey("IdBorradoPor")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Certus.Api.Modules.Empleados.Domain.Empleado", null)
                         .WithMany()
                         .HasForeignKey("IdEmpleado")

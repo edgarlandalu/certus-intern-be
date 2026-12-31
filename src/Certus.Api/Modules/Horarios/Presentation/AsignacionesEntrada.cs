@@ -17,6 +17,8 @@ public sealed record AsignarHorarioRequest(
 
 public sealed record MoverFinalRequest(DateOnly Hasta);
 
+public sealed record BorrarRequest(string Motivo);
+
 /// <param name="Descansa">Si es true no se envían horas; si es false, son obligatorias.</param>
 public sealed record CambiarDiaRequest(
     bool Descansa,
@@ -57,6 +59,15 @@ public static class AsignacionesEntrada
         entrada.SoloCampos("hasta");
         entrada.Validar();
         return hasta!.Value;
+    }
+
+    public static async Task<string> LeerMotivoDeBorrado(HttpRequest peticion, CancellationToken cancelacion)
+    {
+        var entrada = await Entrada.DelCuerpo(peticion, cancelacion);
+        var motivo = entrada.Texto("motivo", MaximoTexto, minimo: 1, obligatorio: true);
+        entrada.SoloCampos("motivo");
+        entrada.Validar();
+        return motivo!;
     }
 
     public static (Guid IdEmpleado, DateOnly Fecha) LeerRutaDeDia(string idEmpleado, string fecha)
