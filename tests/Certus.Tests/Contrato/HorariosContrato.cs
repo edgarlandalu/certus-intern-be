@@ -164,7 +164,8 @@ public sealed class HorariosContrato
             ("DELETE", "horarios/empleados/abc/dias/ayer", null),
         ];
 
-        foreach (var (metodo, ruta, cuerpo) in reservadas.Prepend(("GET", "horarios/", null)))
+        var consultas = new[] { "horarios/", "horarios/semana", "horarios/empleados/abc", "horarios/empleados/abc/asignaciones" };
+        foreach (var (metodo, ruta, cuerpo) in reservadas.Concat(consultas.Select(ruta => ("GET", ruta, (string?)null))))
         {
             await anonimo.Enviar(metodo, ruta, cuerpo).Rechaza(401, "Not authenticated");
         }
@@ -338,8 +339,12 @@ public sealed class HorariosContrato
         await Campo("POST", Asignaciones, "{}", "body.id_horario", "body.empleados", "body.desde", "body.motivo");
         await Campo("POST", Asignaciones, """{"id_horario":1,"empleados":["x",2],"desde":"x","hasta":"x","motivo":" ","acuerdo":3,"y":1}""",
             "body.id_horario", "body.empleados.0", "body.empleados.1", "body.desde", "body.hasta", "body.motivo", "body.acuerdo", "body.y");
-        await Campo("POST", Asignaciones, Json(new { id_horario = horario, empleados = Array.Empty<Guid>(), desde = Hoy, motivo = "x" }),
-            "body.empleados");
+        foreach (var cantidad in new[] { 0, 101 })
+        {
+            var empleados = Enumerable.Range(0, cantidad).Select(_ => Guid.NewGuid());
+            await Campo("POST", Asignaciones, Json(new { id_horario = horario, empleados, desde = Hoy, motivo = "x" }), "body.empleados");
+        }
+
         await Campo("PATCH", $"{Asignaciones}/abc", "{}", "path.id_asignacion");
         await Campo("PATCH", $"{Asignaciones}/{id}", "{}", "body.hasta");
         await Campo("DELETE", $"{Asignaciones}/{id}", "{}", "body.motivo");
@@ -361,6 +366,172 @@ public sealed class HorariosContrato
         async Task Campo(string metodo, string destino, string cuerpo, params string[] campos) =>
             Assert.Equal(campos, Campos(await rh.Enviar(metodo, destino, cuerpo).Espera(422)));
     }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
+    public async Task Muestra_cada_dia_con_su_origen_y_sin_lo_borrado(string url)
+    {
+        using var rh = await Backend.Como(url, Rh);
+        var (_, coordinador, ana, _, _, _) = await CrearEquipo(url);
+        var (fijo, temporal) = (await Crear(rh, Dias(1, 4)), await Crear(rh, Dias(2, 5, "15:30")));
+        var fija = (await Asignar(rh, fijo, Hoy, null, ana).Espera(201))[0].Id();
+        var (viernes, segunda) = (Lunes.AddDays(4), Lunes.AddDays(7));
+        await CambiarDia(rh, ana.Id, viernes, Trabajo("12:30")).Espera(200);
+        await CambiarDia(rh, ana.Id, Lunes, Descanso).Espera(200);
+        var sustituye = (await Asignar(rh, temporal, segunda, segunda.AddDays(6), ana).Espera(201))[0].Id();
+
+        Assert.Equal("SIN_HORARIO ", Assert.Single(await Turnos(Hoy.AddDays(-1), Hoy.AddDays(-1))));
+        const string Fijo = "FIJO 08:00-16:30";
+        const string Temporal = "TEMPORAL 08:00-15:30";
+        string[] primera = ["CAMBIO ", Fijo, Fijo, Fijo, "CAMBIO 08:00-12:30", "FIJO ", "FIJO "];
+        string[] sustituida = ["TEMPORAL ", Temporal, Temporal, Temporal, Temporal, "TEMPORAL ", "TEMPORAL "];
+        Assert.Equal(primera.Concat(sustituida), await Turnos(Lunes, segunda.AddDays(6)));
+
+        // Sus asignaciones, de la más reciente a la más antigua.
+        var rutaAsignaciones = $"horarios/empleados/{ana.Id}/asignaciones";
+        var suyas = await ana.Cliente.Enviar("GET", rutaAsignaciones).Espera(200);
+        const string Acuerdo = "Contrato, cláusula 5";
+        Igual(
+            new object[]
+            {
+                new { id = sustituye, id_horario = temporal, desde = segunda, hasta = segunda.AddDays(6), motivo = "Prueba", acuerdo = Acuerdo },
+                new { id = fija, id_horario = fijo, desde = Hoy, hasta = (DateOnly?)null, motivo = "Prueba", acuerdo = Acuerdo },
+            },
+            suyas);
+
+        // Lo borrado deja de contar: vuelve a regir el fijo.
+        await Borrar(rh, sustituye).Espera(204);
+        await CambiarDia(rh, ana.Id, viernes, null).Espera(204);
+        await CambiarDia(rh, ana.Id, Lunes, null).Espera(204);
+        string[] normal = [Fijo, Fijo, Fijo, Fijo, "FIJO ", "FIJO ", "FIJO "];
+        Assert.Equal(normal.Concat(normal), await Turnos(Lunes, segunda.AddDays(6)));
+
+        // Desactivar un horario no se lo quita a quien ya lo tiene.
+        await rh.Enviar("PATCH", $"horarios/{fijo}", """{"activo":false}""").Espera(200);
+        Assert.Equal(normal, await Turnos(Lunes, Lunes.AddDays(6)));
+        Assert.Equal([fija], (await Lista(coordinador.Cliente, rutaAsignaciones)).Select(a => a.Id()));
+
+        async Task<string[]> Turnos(DateOnly desde, DateOnly hasta) =>
+        [
+            .. (await DiasDe(ana.Cliente, ana.Id, desde, hasta)).Select(dia => dia.GetProperty("entrada").GetString() is { } entrada
+                ? $"{dia.GetProperty("origen")} {entrada}-{dia.GetProperty("salida")}"
+                : $"{dia.GetProperty("origen")} "),
+        ];
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
+    public async Task Marca_los_descansos_oficiales_y_las_ausencias_aprobadas(string url)
+    {
+        using var rh = await Backend.Como(url, Rh);
+        var (_, coordinador, ana, _, _, _) = await CrearEquipo(url);
+        var (martes, jueves) = (Lunes.AddDays(1), Lunes.AddDays(3));
+        var motivo = (await rh.Enviar("POST", "vacaciones/motivos-permiso", Json(new { nombre = Unico(), con_goce = true })).Espera(201)).Id();
+        await Pedir(martes, martes.AddDays(1), null);
+        var permiso = await Pedir(jueves, jueves.AddDays(1), motivo);
+        await Pedir(Lunes.AddDays(8), Lunes.AddDays(9), null, aprobar: false);
+
+        string?[] ausencias = [null, "VACACIONES", "VACACIONES", "PERMISO", "PERMISO", null, null];
+        Assert.Equal(
+            ausencias,
+            (await DiasDe(ana.Cliente, ana.Id, Lunes, Lunes.AddDays(6))).Select(Ausencia));
+        Assert.All(await DiasDe(rh, ana.Id, Lunes.AddDays(7), Lunes.AddDays(13)), dia => Assert.Null(Ausencia(dia)));
+        await rh.Enviar("POST", $"vacaciones/solicitudes/{permiso}/cancelar").Espera(200);
+        Assert.Null(Ausencia((await DiasDe(rh, ana.Id, jueves, jueves))[0]));
+
+        // El domingo nunca es un descanso de ley: solo cuenta mientras RH lo tenga registrado.
+        var domingo = Lunes.AddDays(6);
+        var descanso = (await rh.Enviar(
+            "POST", "calendario/", Json(new { titulo = "Puente", fecha = domingo, tipo = "DESCANSO_OFICIAL" })).Espera(201)).Id();
+        Assert.True(await EsOficial());
+        await rh.Enviar("DELETE", $"calendario/{descanso}").Espera(204);
+        Assert.False(await EsOficial());
+
+        async Task<bool> EsOficial() =>
+            (await DiasDe(ana.Cliente, ana.Id, domingo, domingo))[0].GetProperty("descanso_oficial").GetBoolean();
+
+        async Task<Guid> Pedir(DateOnly fecha_inicio, DateOnly fecha_fin, Guid? id_motivo, bool aprobar = true)
+        {
+            var id = (await ana.Cliente.Enviar(
+                "POST", "vacaciones/solicitudes", Json(new { fecha_inicio, fecha_fin, id_motivo })).Espera(201)).Id();
+            foreach (var aprobador in aprobar ? new[] { coordinador.Cliente, rh } : [])
+            {
+                await aprobador.Enviar("POST", $"vacaciones/solicitudes/{id}/aprobar").Espera(200);
+            }
+
+            return id;
+        }
+
+        static string? Ausencia(JsonElement dia) => dia.GetProperty("ausencia").GetString();
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
+    public async Task Cada_quien_consulta_dentro_de_su_alcance(string url)
+    {
+        using var rh = await Backend.Como(url, Rh);
+        var (gerente, coordinador, ana, beto, soporte, _) = await CrearEquipo(url);
+        await Asignar(rh, await Crear(rh, Dias(1, 4)), Hoy, null, ana).Espera(201);
+        var semana = $"horarios/semana?desde={Lunes.AddDays(2):yyyy-MM-dd}";
+
+        // Desde cualquier día se muestra la semana completa, de lunes a domingo.
+        var (filas, total) = await Semana(coordinador.Cliente, semana);
+        Assert.Equal(["Ana Pérez", "Beto Pérez", "Carla Pérez"], Nombres(filas));
+        Assert.Equal((3, 7), (total, filas[0].GetProperty("dias").GetArrayLength()));
+        Igual(
+            new
+            {
+                fecha = Lunes, origen = "FIJO", entrada = "08:00", salida = "16:30", minutos_descanso = 30, descanso_cuenta = false,
+                descanso_oficial = filas[0].GetProperty("dias")[0].GetProperty("descanso_oficial"), ausencia = (string?)null,
+            },
+            filas[0].GetProperty("dias")[0]);
+        Assert.Equal("SIN_HORARIO", filas[1].GetProperty("dias")[0].GetProperty("origen").GetString());
+
+        Assert.Equal(["Ana Pérez", "Beto Pérez", "Carla Pérez", "Luis Pérez"], Nombres((await Semana(gerente.Cliente, semana)).Filas));
+        Assert.Equal(["Ana Pérez"], Nombres((await Semana(ana.Cliente, semana)).Filas));
+        var delArea = $"{semana}&id_departamento={soporte}";
+        (filas, total) = await Semana(rh, $"{delArea}&limit=1&offset=1");
+        Assert.Equal((3, "Beto Pérez"), (total, Assert.Single(Nombres(filas))));
+        await rh.Enviar("PATCH", $"empleados/{beto.Id}", """{"estatus":"I"}""").Espera(200);
+        Assert.Equal(["Ana Pérez", "Carla Pérez"], Nombres((await Semana(rh, delArea)).Filas));
+
+        foreach (var ruta in new[] { "?desde=2027-01-01&hasta=2027-01-02", "/asignaciones" })
+        {
+            await coordinador.Cliente.Enviar("GET", $"horarios/empleados/{ana.Id}{ruta}").Espera(200);
+            await ana.Cliente.Enviar("GET", $"horarios/empleados/{coordinador.Id}{ruta}")
+                .Rechaza(404, $"Empleado con id {coordinador.Id} no encontrado");
+            await rh.Enviar("GET", $"horarios/empleados/{IdInexistente}{ruta}")
+                .Rechaza(404, $"Empleado con id {IdInexistente} no encontrado");
+        }
+
+        var suyo = $"horarios/empleados/{ana.Id}";
+        await rh.Enviar("GET", $"{suyo}?desde=2027-01-02&hasta=2027-01-01")
+            .Rechaza(422, "La fecha final no puede ser anterior a la inicial");
+        await rh.Enviar("GET", $"{suyo}?desde=2027-01-01&hasta=2027-03-04").Rechaza(422, "El rango máximo es de 62 días");
+        Assert.Equal(62, (await Lista(rh, $"{suyo}?desde=2027-01-01&hasta=2027-03-03")).Length);
+        await rh.Enviar("GET", "horarios/semana?desde=9999-12-31").Espera(422);
+        await rh.Enviar("GET", $"{suyo}?desde=9999-12-31&hasta=9999-12-31").Espera(200);
+        await rh.Enviar("GET", $"{suyo}?desde=0001-01-01&hasta=0001-01-01").Espera(200);
+        await Campo("horarios/empleados/abc?desde=x", "path.id_empleado", "query.desde", "query.hasta");
+        await Campo("horarios/empleados/abc/asignaciones", "path.id_empleado");
+        await Campo("horarios/semana?id_departamento=x&limit=0&offset=-1",
+            "query.desde", "query.id_departamento", "query.limit", "query.offset");
+
+        async Task Campo(string ruta, params string[] campos) =>
+            Assert.Equal(campos, Campos(await rh.Enviar("GET", ruta).Espera(422)));
+
+        static string?[] Nombres(JsonElement[] filas) => [.. filas.Select(fila => fila.GetProperty("nombre").GetString())];
+
+        static async Task<(JsonElement[] Filas, int Total)> Semana(HttpClient cliente, string ruta)
+        {
+            var respuesta = await cliente.Enviar("GET", ruta);
+            var filas = await Task.FromResult(respuesta).Espera(200);
+            return ([.. filas.EnumerateArray()], int.Parse(respuesta.Headers.GetValues("X-Total-Count").Single()));
+        }
+    }
+
+    private static Task<JsonElement[]> DiasDe(HttpClient cliente, Guid empleado, DateOnly desde, DateOnly hasta) =>
+        Lista(cliente, $"horarios/empleados/{empleado}?desde={desde:yyyy-MM-dd}&hasta={hasta:yyyy-MM-dd}");
 
     private const string MotivoDeBorrado = """{"motivo":"Se capturó mal"}""";
 

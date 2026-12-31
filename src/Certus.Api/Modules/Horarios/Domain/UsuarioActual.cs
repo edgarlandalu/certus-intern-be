@@ -6,6 +6,9 @@ public sealed record UsuarioActual(Guid IdEmpleado, bool EsRh, IReadOnlySet<Guid
     /// <summary>Solo RH alcanza a todos.</summary>
     public bool Alcanza(Persona persona) =>
         EsRh || (persona.IdDepartamento is { } departamento && DepartamentosACargo.Contains(departamento));
+
+    /// <summary>También ve su propio horario, aunque no pueda cambiarlo.</summary>
+    public bool Ve(Persona persona) => persona.Id == IdEmpleado || Alcanza(persona);
 }
 
 public sealed record Persona(Guid Id, string Nombre, DateOnly? Alta, Guid? IdDepartamento, bool Activa)

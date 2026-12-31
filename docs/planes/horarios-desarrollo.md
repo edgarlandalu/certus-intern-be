@@ -174,12 +174,13 @@ POST /api/v1/horarios/asignaciones
 
 ### Tarea 6. Consultas
 
-- [ ] `GET /horarios/empleados/{id}?desde=&hasta=`: hasta 62 días, uno por fecha, con horas, origen (`FIJO`, `TEMPORAL`, `CAMBIO` o
-  `SIN_HORARIO`) y si es descanso oficial o vacaciones aprobadas.
-- [ ] `GET /horarios/semana?desde=&id_departamento=`: con `limit`, `offset` y `X-Total-Count`, y el alcance aplicado en SQL.
-- [ ] Listar las asignaciones de una persona con su id: sin él, la pantalla no puede mover ni borrar una.
-- [ ] El número de consultas no crece con el número de personas.
-- [ ] Cada persona ve el suyo; un empleado que pide el de otro recibe 404.
+- [x] `GET /horarios/empleados/{id}?desde=&hasta=`: hasta 62 días, uno por fecha, con horas, origen (`FIJO`, `TEMPORAL`, `CAMBIO` o
+  `SIN_HORARIO`) y si es descanso oficial, vacaciones o permiso aprobados.
+- [x] `GET /horarios/semana?desde=&id_departamento=`: con `limit`, `offset` y `X-Total-Count`, y el alcance aplicado en SQL.
+- [x] Listar las asignaciones de una persona con su id: sin él, la pantalla no puede mover ni borrar una.
+- [x] El número de consultas no crece con el número de personas.
+- [x] Cada persona ve el suyo; un empleado que pide el de otro recibe 404.
+- [x] Lo borrado (`estatus` 0) no aparece ni cuenta en ninguna consulta.
 
 ### Tarea 7. Vacaciones
 

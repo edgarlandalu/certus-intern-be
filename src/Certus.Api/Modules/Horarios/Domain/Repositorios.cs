@@ -31,6 +31,10 @@ public interface IHorarios
 /// <param name="Acuerdo">Dónde consta el acuerdo con la persona, como una cláusula de su contrato.</param>
 public sealed record Rastro(string Motivo, string? Acuerdo, Guid IdAutor, DateTimeOffset Fecha);
 
+/// <param name="Hasta">Null si es fija.</param>
+public sealed record AsignacionGuardada(
+    Guid Id, Guid IdHorario, DateOnly Desde, DateOnly? Hasta, string Motivo, string? Acuerdo);
+
 public interface IAsignaciones
 {
     /// <summary>
@@ -45,6 +49,9 @@ public interface IAsignaciones
 
     /// <summary>Personas que tienen, tuvieron o tendrán alguno de esos horarios.</summary>
     Task<IReadOnlyList<Guid>> PersonasCon(IReadOnlyCollection<Guid> idsHorario, CancellationToken cancelacion);
+
+    /// <summary>De la más reciente a la más antigua.</summary>
+    Task<IReadOnlyList<AsignacionGuardada>> Listar(Guid idEmpleado, CancellationToken cancelacion);
 
     /// <summary>De quién es la asignación y de qué horario, o null si no existe.</summary>
     Task<(Guid IdEmpleado, Guid IdHorario)?> Buscar(Guid id, CancellationToken cancelacion);

@@ -48,6 +48,12 @@ public sealed class RepositorioAsignaciones(CertusDbContext db) : IAsignaciones
         await Tabla.Where(a => idsHorario.Contains(a.IdHorario))
             .Select(a => a.IdEmpleado).Distinct().ToListAsync(cancelacion);
 
+    public async Task<IReadOnlyList<AsignacionGuardada>> Listar(Guid idEmpleado, CancellationToken cancelacion) =>
+        await Tabla.Where(a => a.IdEmpleado == idEmpleado)
+            .OrderByDescending(a => a.Desde).ThenBy(a => a.Id)
+            .Select(a => new AsignacionGuardada(a.Id, a.IdHorario, a.Desde, a.Hasta, a.Motivo, a.Acuerdo))
+            .ToListAsync(cancelacion);
+
     public async Task<(Guid IdEmpleado, Guid IdHorario)?> Buscar(Guid id, CancellationToken cancelacion) =>
         await Tabla.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancelacion) is { } fila
             ? (fila.IdEmpleado, fila.IdHorario)

@@ -80,6 +80,7 @@ y un adaptador de su `Infrastructure` lo resuelve:
 | `vacaciones` | `IPlantilla` | Empleados, encargados y si hay Gerencia General | `empleados`, `organizacion`, `roles` |
 | `vacaciones` | `IDescansos` | Descansos oficiales | `calendario` |
 | `vacaciones` | `IUsuarios` | Rol, alcance y permisos del usuario | `roles` |
+| `horarios` | `IAusencias` | Vacaciones y permisos aprobados | `vacaciones` |
 | `horarios` | `IPersonal` | Personas y alcance del usuario | `empleados`, `roles` |
 | `horarios` | `IDescansosOficiales` | Descansos oficiales | `vacaciones`, que los toma de `calendario` |
 

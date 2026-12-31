@@ -312,8 +312,8 @@ Reúne en una consulta los descansos obligatorios, las fechas que registra RH y 
 
 ## horarios
 
-Define horarios reutilizables que cumplen la LFT y los asigna a las personas. Falta consultarlos por persona y por equipo; el avance está
-en su [plan](planes/horarios-desarrollo.md).
+Define horarios reutilizables que cumplen la LFT, los asigna a las personas y muestra el de cada una. Falta que vacaciones los use; el
+avance está en su [plan](planes/horarios-desarrollo.md).
 
 | Método | Ruta | Requiere |
 |---|---|---|
@@ -321,6 +321,9 @@ en su [plan](planes/horarios-desarrollo.md).
 | POST, PATCH | `/horarios/` y `/{id_horario}` | `horarios.administrar` |
 | PUT | `/horarios/{id_horario}/dias/{desde}` | `horarios.administrar` |
 | GET | `/horarios/revision?anio=` | `horarios.administrar`. Los que pasan del máximo semanal de ese año, con las personas del alcance |
+| GET | `/horarios/semana?desde=&id_departamento=` | Alcance. Una fila por persona activa, con `limit` y `offset` |
+| GET | `/horarios/empleados/{id_empleado}?desde=&hasta=` | Alcance. Hasta 62 días |
+| GET | `/horarios/empleados/{id_empleado}/asignaciones` | Alcance |
 | POST | `/horarios/asignaciones` | `horarios.asignar` y alcance. De 1 a 100 personas |
 | PATCH, DELETE | `/horarios/asignaciones/{id_asignacion}` | `horarios.asignar` y alcance |
 | PUT, DELETE | `/horarios/empleados/{id_empleado}/dias/{fecha}` | `horarios.asignar` y alcance |
@@ -339,6 +342,14 @@ en su [plan](planes/horarios-desarrollo.md).
 - Un horario no se borra: se desactiva. El nombre es único, sin distinguir mayúsculas.
 - Cambiar sus días aplica a todos los que lo tienen. Si alguno dejaría de cumplir la ley, no se guarda y el error lo nombra.
 - Crear y editar se registran en `auditoria` como `horario.editar`.
+
+**Consultas**
+
+- Cada quien ve el suyo; RH, todos; gerentes y coordinadores, además, los de los departamentos a su cargo. Fuera del alcance responde 404.
+- `origen` es `CAMBIO`, `TEMPORAL`, `FIJO` o `SIN_HORARIO`. Un día con origen y sin horas es de descanso.
+- `descanso_oficial` y `ausencia` (`VACACIONES` o `PERMISO` aprobados) no quitan las horas del horario. El motivo del permiso no se muestra.
+- La semana va de lunes a domingo e incluye la fecha pedida.
+- Lo borrado no aparece ni cuenta. Se conserva en la base, pero ninguna ruta lo muestra.
 
 **Asignaciones**
 

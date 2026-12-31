@@ -20,9 +20,11 @@ public static class HorariosEndpoints
         servicios.AddScoped<IAsignaciones, RepositorioAsignaciones>();
         servicios.AddScoped<IPersonal, Personal>();
         servicios.AddScoped<IDescansosOficiales, DescansosOficiales>();
+        servicios.AddScoped<IAusencias, Ausencias>();
         servicios.AddScoped<AdministrarHorarios>();
         servicios.AddScoped<CambiarDiasDeHorario>();
         servicios.AddScoped<RevisarHorarios>();
+        servicios.AddScoped<ConsultarHorarios>();
         servicios.AddScoped<PersonasACargo>();
         servicios.AddScoped<AvisosDePersona>();
         servicios.AddScoped<AsignarHorario>();
@@ -33,6 +35,7 @@ public static class HorariosEndpoints
     {
         var horarios = app.MapRecurso("/api/v1/horarios", "Horarios");
         MapCatalogo(horarios);
+        horarios.MapConsultas();
         horarios.MapAsignaciones();
         horarios.MapCambiosDeDia();
     }
