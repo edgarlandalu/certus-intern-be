@@ -1,7 +1,8 @@
 # Módulos del backend
 
 Qué hace cada módulo, qué guarda, qué endpoints ofrece y qué reglas aplica. Las capas y sus dependencias están en
-[`AGENTS.md`](../AGENTS.md); los campos exactos de cada petición, en `/docs`, que se genera del código.
+[`arquitectura.md`](arquitectura.md); el paso a paso de cada operación, en [`flujos.md`](flujos.md); los campos exactos de cada
+petición, en `/docs`, que se genera del código.
 
 | Módulo | Responsabilidad | Tablas |
 |---|---|---|
@@ -38,7 +39,7 @@ Da acceso a los empleados, inicia y cierra sesiones y restablece contraseñas. E
 |---|---|---|---|
 | POST | `/auth/login` | Público | Token, `id_usuario`, vencimiento y `debe_cambiar_password` |
 | GET | `/auth/me` | Sesión | `id_usuario` |
-| POST | `/auth/logout` | Sesión | 204 |
+| POST | `/auth/logout` | Enviar un token, aunque haya vencido | 204 |
 | PUT | `/auth/me/password` | Sesión | Cambia mi contraseña y cierra mis demás sesiones |
 | POST | `/empleados/{id_empleado}/acceso` | `accesos.administrar` | Crea el usuario del empleado con su contraseña |
 | PUT | `/auth/usuarios/{id_usuario}/password` | `accesos.administrar` | Cambia la contraseña y cierra sus sesiones |
@@ -76,7 +77,7 @@ Guarda quién hizo qué, cuándo y desde qué IP. No tiene endpoints: se consult
 - `campos` guarda los **nombres** de los campos enviados, nunca sus valores, contraseñas ni tokens.
 - Ver el expediente propio no se registra, ni lo que se rechaza, salvo los accesos fallidos.
 - No tiene llaves foráneas: el rastro queda aunque se borre a la persona.
-- **Para registrar otra acción:** agrégala a `Accion` y usa `RegistrarAccion` en el endpoint, después del caso de uso.
+- **Para registrar otra acción:** agrégala a `Accion` y usa `Auditar` en el endpoint, después del caso de uso.
 
 ## usuarios
 
@@ -257,7 +258,7 @@ Decide qué puede hacer cada usuario y sobre qué empleados. Todos los demás m�
 |---|---|---|
 | Calendario | `calendario.crear`, `.editar`, `.borrar` | RH |
 | Empleados | `empleados.crear`, `.editar`, `.borrar` | RH |
-| Usuarios | `usuarios.ver`, `.crear` | RH |
+| Usuarios | `usuarios.ver`, `.crear`\*\* | RH |
 | Usuarios | `usuarios.editar`, `.borrar` | RH, **fijos** |
 | Accesos y roles | `accesos.administrar`, `roles.administrar` | RH, **fijos** |
 | Catálogos | `catalogos.ver`\*, `.crear`, `.editar`, `.borrar` | RH |
@@ -267,6 +268,8 @@ Decide qué puede hacer cada usuario y sobre qué empleados. Todos los demás m�
 | Vacaciones | `vacaciones.ver_todas`, `.cancelar_aprobadas`, `.ajustar_saldo`, `.administrar_motivos` | RH |
 
 \* Solo informa al frontend qué mostrar; ningún endpoint lo exige. Quién aprueba depende del rol base y las jefaturas.
+
+\*\* Sin uso: ningún endpoint lo exige y el frontend lo retiró. Las cuentas se crean con `accesos.administrar`.
 
 - Los permisos **fijos** no se pueden dar ni quitar.
 - Los cambios se aplican desde la siguiente petición. `permisos_rol` guarda una fila completa por cada cambio, con autor y
