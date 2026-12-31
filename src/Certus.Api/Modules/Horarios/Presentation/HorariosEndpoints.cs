@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using Certus.Api.Core;
 using Certus.Api.Modules.Auditoria.Domain;
 using Certus.Api.Modules.Auditoria.Presentation;
+using Certus.Api.Modules.Auth.Presentation;
 using Certus.Api.Modules.Horarios.Application;
 using Certus.Api.Modules.Horarios.Domain;
 using Certus.Api.Modules.Horarios.Infrastructure;
@@ -15,22 +17,38 @@ public static class HorariosEndpoints
     public static void AddHorarios(this IServiceCollection servicios)
     {
         servicios.AddScoped<IHorarios, RepositorioHorarios>();
+        servicios.AddScoped<IAsignaciones, RepositorioAsignaciones>();
+        servicios.AddScoped<IPersonal, Personal>();
+        servicios.AddScoped<IDescansosOficiales, DescansosOficiales>();
         servicios.AddScoped<AdministrarHorarios>();
+        servicios.AddScoped<CambiarDiasDeHorario>();
+        servicios.AddScoped<RevisarHorarios>();
+        servicios.AddScoped<PersonasACargo>();
+        servicios.AddScoped<AvisosDePersona>();
+        servicios.AddScoped<AsignarHorario>();
+        servicios.AddScoped<CambiarDia>();
     }
 
     public static void MapHorarios(this WebApplication app)
     {
         var horarios = app.MapRecurso("/api/v1/horarios", "Horarios");
+        MapCatalogo(horarios);
+        horarios.MapAsignaciones();
+        horarios.MapCambiosDeDia();
+    }
 
+    private static void MapCatalogo(RouteGroupBuilder horarios)
+    {
         horarios.MapGet("/", (AdministrarHorarios administrar, CancellationToken cancelacion) =>
                 administrar.Listar(cancelacion))
             .WithSummary("Horarios con sus días, los anteriores y los programados");
 
-        horarios.MapGet("/revision", (string? anio, AdministrarHorarios administrar, CancellationToken cancelacion) =>
-                administrar.ExcedidosEn(HorariosEntrada.LeerAnio(anio), cancelacion))
+        horarios.MapGet("/revision", (
+                string? anio, ClaimsPrincipal usuario, RevisarHorarios revisar, CancellationToken cancelacion) =>
+                revisar.Ejecutar(usuario.IdUsuario(), HorariosEntrada.LeerAnio(anio), cancelacion))
             .RequierePermiso(Permiso.HorariosAdministrar)
-            .WithSummary("Horarios que pasan del máximo semanal de un año")
-            .WithDescription("El máximo baja de 48 horas en 2026 a 40 en 2030.")
+            .WithSummary("Horarios que pasan del máximo semanal de un año, y quién los tiene")
+            .WithDescription("El máximo baja de 48 horas en 2026 a 40 en 2030. `empleados` trae solo a los de tu alcance.")
             .ProducesErrores(403);
 
         horarios.MapPost("/", async (
@@ -72,19 +90,22 @@ public static class HorariosEndpoints
                 string id_horario,
                 string desde,
                 HttpRequest peticion,
-                AdministrarHorarios administrar,
+                ClaimsPrincipal usuario,
+                CambiarDiasDeHorario cambiar,
                 Auditar auditar,
                 CancellationToken cancelacion) =>
             {
                 var (id, fecha) = HorariosEntrada.LeerRutaDeDias(id_horario, desde);
                 var dias = await HorariosEntrada.LeerDias(fecha, peticion, cancelacion);
-                var horario = await administrar.CambiarDias(id, dias, cancelacion);
+                var horario = await cambiar.Ejecutar(usuario.IdUsuario(), id, dias, cancelacion);
                 await auditar.Registrar(Accion.HorarioEditar, id, ["dias"]);
                 return horario;
             })
             .RequierePermiso(Permiso.HorariosAdministrar)
             .WithSummary("Cambiar los días y horas de un horario desde una fecha")
-            .WithDescription("Desde hoy o después. Aplica a todos los que lo tienen y conserva los días anteriores.")
+            .WithDescription(
+                "Desde hoy o después. Aplica a todos los que lo tienen y conserva los días anteriores. Nadie cambia el "
+                + "horario que él mismo tiene.")
             .DocumentaCuerpo<CambiarDiasRequest>()
             .ProducesErrores(403, 404);
     }

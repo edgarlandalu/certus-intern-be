@@ -134,9 +134,9 @@ public sealed class HorariosTests
         var (primera, segunda, temporal) = (Jornada("07:00", "15:00"), Jornada("08:00", "16:00"), Jornada("09:00", "17:00"));
         var vigente = new HorarioVigente(
             [
-                new Asignacion(TodosLosDias(segunda), Fecha("2027-02-10"), Hasta: null),
-                new Asignacion(TodosLosDias(primera), Fecha("2027-02-02"), Hasta: null),
-                new Asignacion(TodosLosDias(temporal), Fecha("2027-02-08"), Fecha("2027-02-15")),
+                Asignar(TodosLosDias(segunda), Fecha("2027-02-10"), hasta: null),
+                Asignar(TodosLosDias(primera), Fecha("2027-02-02"), hasta: null),
+                Asignar(TodosLosDias(temporal), Fecha("2027-02-08"), Fecha("2027-02-15")),
             ],
             [new CambioDeDia(Fecha("2027-02-12"), Jornada: null), new CambioDeDia(Fecha("2027-02-01"), primera)]);
 
@@ -166,7 +166,7 @@ public sealed class HorariosTests
                     [DayOfWeek.Sunday] = antes,
                 }),
             ]);
-        var vigente = new HorarioVigente([new Asignacion(horario, Fecha("2027-01-25"), Hasta: null)], []);
+        var vigente = new HorarioVigente([Asignar(horario, Fecha("2027-01-25"), hasta: null)], []);
 
         // El horario aún no tenía días: no se sabe si trabajaba, así que no cuenta como descanso.
         Assert.Equal(OrigenHorario.SIN_HORARIO, vigente.Del(Fecha("2027-01-31")).Origen);
@@ -237,6 +237,143 @@ public sealed class HorariosTests
             }),
             hoy));
     }
+
+    [Theory]
+    [InlineData("2027-03-01", null, true)] // Desde hoy.
+    [InlineData("2027-02-28", "2027-02-28", true)] // El primero puede empezar desde el alta.
+    [InlineData("2027-02-27", "2027-02-28", false)]
+    [InlineData("2027-02-28", null, false)] // Sin fecha de alta no se sabe si ya trabajaba.
+    [InlineData("0001-01-01", "0001-01-01", false)]
+    [InlineData("9999-12-31", null, false)]
+    public void El_primer_horario_puede_empezar_desde_el_alta(string desde, string? alta, bool permitido)
+    {
+        var nueva = Asignar(L_V, Fecha(desde), hasta: null);
+
+        var error = Record.Exception(() => SinHorario.Con(nueva, alta is null ? null : Fecha(alta), Hoy));
+
+        Assert.Equal(permitido, error is null);
+        Assert.True(error is null or HorarioInvalidoException);
+    }
+
+    [Fact]
+    public void Una_asignacion_nueva_no_cambia_el_pasado_ni_se_encima()
+    {
+        var alta = Fecha("2020-01-01");
+        var vigente = SinHorario.Con(Asignar(L_V, alta, hasta: null), alta, Hoy)
+            .Con(Asignar(L_V, Fecha("2027-03-08"), Fecha("2027-03-14")), alta, Hoy);
+
+        Assert.Throws<HorarioInvalidoException>(() => vigente.Con(Asignar(L_V, Hoy.AddDays(-1), hasta: null), alta, Hoy));
+        Assert.Throws<HorarioInvalidoException>(
+            () => vigente.Con(Asignar(L_V, Fecha("2027-03-20"), Fecha("2027-03-19")), alta, Hoy));
+        Assert.Throws<AsignacionEncimadaException>(
+            () => vigente.Con(Asignar(L_V, Fecha("2027-03-14"), Fecha("2027-03-20")), alta, Hoy));
+        var conFija = vigente.Con(Asignar(L_V, Fecha("2027-03-10"), hasta: null), alta, Hoy); // Una fija sí convive con ella.
+        Assert.Throws<AsignacionEncimadaException>(
+            () => conFija.Con(Asignar(L_V, Fecha("2027-03-10"), hasta: null), alta, Hoy));
+        vigente.Con(Asignar(L_V, Fecha("2027-03-15"), Fecha("2027-03-20")), alta, Hoy);
+
+        // El horario todavía no tiene días en esa fecha.
+        var futuro = ConVersiones([DiasDe(Fecha("2027-05-03"), 1, 5)]);
+        Assert.Throws<HorarioInvalidoException>(() => vigente.Con(Asignar(futuro, Hoy, hasta: null), alta, Hoy));
+    }
+
+    /// <summary>De lunes a viernes son 40 horas; el máximo de 2027 es de 46.</summary>
+    [Theory]
+    [InlineData("14:30", true)]
+    [InlineData("14:31", false)]
+    public void Un_cambio_de_dia_cuenta_para_su_semana(string salidaDelSabado, bool permitido)
+    {
+        var cambio = new CambioDeDia(Fecha("2027-03-06"), Jornada("08:00", salidaDelSabado));
+
+        var error = Record.Exception(() => ConFija(L_V).Con(cambio, Hoy));
+
+        Assert.Equal(permitido, error is null);
+        Assert.Throws<HorarioInvalidoException>(() => ConFija(L_V).Con(cambio with { Fecha = Hoy.AddDays(-1) }, Hoy));
+    }
+
+    /// <summary>Al quitar un descanso, vuelven las horas de un día que ya no caben.</summary>
+    [Fact]
+    public void Quitar_un_cambio_tambien_se_revisa()
+    {
+        var vigente = ConFija(L_V)
+            .Con(new CambioDeDia(Fecha("2027-03-05"), Jornada: null), Hoy)
+            .Con(new CambioDeDia(Fecha("2027-03-06"), Jornada("08:00", "16:30")), Hoy);
+
+        Assert.Throws<HorarioInvalidoException>(() => vigente.SinCambio(Fecha("2027-03-05"), Hoy));
+        Assert.Equal(OrigenHorario.FIJO, vigente.SinCambio(Fecha("2027-03-06"), Hoy).Del(Fecha("2027-03-06")).Origen);
+        Assert.Throws<CambioNoEncontradoException>(() => vigente.SinCambio(Fecha("2027-03-04"), Hoy));
+    }
+
+    /// <summary>La temporal descansa lunes y martes; si termina en domingo, sigue la fija el lunes: diez días seguidos.</summary>
+    [Fact]
+    public void El_regreso_de_una_temporal_a_la_fija_tambien_cumple_la_ley()
+    {
+        var finDeSemana = ConVersiones([DiasDe(Hoy, 3, 7)]);
+        var fija = ConFija(ConVersiones([DiasDe(Hoy, 1, 5)]));
+        var temporal = Asignar(finDeSemana, Fecha("2027-03-08"), Fecha("2027-03-14"));
+
+        Assert.Throws<HorarioInvalidoException>(() => fija.Con(temporal, alta: null, Hoy));
+
+        var corta = temporal with { Hasta = Fecha("2027-03-13") };
+        var vigente = fija.Con(corta, alta: null, Hoy);
+        Assert.Throws<HorarioInvalidoException>(() => vigente.ConFinal(corta.Id, Fecha("2027-03-14"), Hoy));
+        Assert.Equal(Fecha("2027-03-12"), vigente.ConFinal(corta.Id, Fecha("2027-03-12"), Hoy).Asignaciones[1].Hasta);
+        Assert.Throws<HorarioInvalidoException>(() => vigente.ConFinal(corta.Id, Fecha("2027-03-07"), Hoy)); // Antes de empezar.
+        Assert.Throws<HorarioInvalidoException>(() => vigente.ConFinal(corta.Id, Fecha("2027-03-20"), Fecha("2027-03-14"))); // Ya terminó.
+        Assert.Throws<HorarioInvalidoException>(() => vigente.ConFinal(vigente.Asignaciones[0].Id, Fecha("2027-03-20"), Hoy));
+        Assert.Single(vigente.Sin(corta.Id, Fecha("2027-03-08")).Asignaciones);
+        Assert.Throws<HorarioInvalidoException>(() => vigente.Sin(corta.Id, Fecha("2027-03-09"))); // Ya empezó ayer.
+    }
+
+    /// <summary>Un horario de 46 horas valía en 2027. En 2028 ya no se asigna, pero a quien lo tiene se le puede corregir.</summary>
+    [Fact]
+    public void Quien_quedo_sobre_el_nuevo_maximo_se_puede_corregir()
+    {
+        var hoy = Fecha("2028-03-01"); // Miércoles.
+        var largo = ConVersiones([DiasDe(Fecha("2027-03-01"), 1, 6, Jornada("08:00", "16:10"))]);
+        var vigente = new HorarioVigente([Asignar(largo, Fecha("2027-03-01"), hasta: null)], []);
+
+        Assert.Throws<HorarioInvalidoException>(() => SinHorario.Con(Asignar(largo, hoy, hasta: null), null, hoy));
+        vigente.Con(Asignar(L_V, Fecha("2028-03-06"), hasta: null), null, hoy);
+        vigente.Con(Asignar(L_V, Fecha("2028-03-06"), Fecha("2028-03-12")), null, hoy);
+    }
+
+    [Fact]
+    public void Una_fija_termina_cuando_empieza_la_siguiente()
+    {
+        var largo = ConVersiones([DiasDe(Hoy, 1, 6, Jornada("08:00", "16:10"))]);
+        var vigente = ConFija(largo).Con(Asignar(L_V, Fecha("2028-01-03"), hasta: null), null, Hoy);
+
+        Assert.True(vigente.Excede(vigente.Asignaciones[0].IdHorario, 2028)); // El 1 y 2 de enero.
+        Assert.False(vigente.Excede(vigente.Asignaciones[0].IdHorario, 2029));
+        Assert.False(vigente.Excede(vigente.Asignaciones[1].IdHorario, 2028));
+        Assert.True(vigente.Usa(vigente.Asignaciones[0].IdHorario, Fecha("2028-01-02")));
+        Assert.False(vigente.Usa(vigente.Asignaciones[0].IdHorario, Fecha("2028-01-03")));
+    }
+
+    /// <summary>Quien trabaja un sábado extra solo cabe si el horario no crece.</summary>
+    [Fact]
+    public void Cambiar_un_horario_revisa_a_quien_lo_tiene()
+    {
+        var horario = ConVersiones([DiasDe(Hoy, 1, 5)]);
+        var vigente = ConFija(horario).Con(new CambioDeDia(Fecha("2027-03-13"), Jornada("08:00", "16:30")), Hoy);
+        IReadOnlyList<DiasDeHorario> Crecer(string desde) =>
+            [.. horario.Versiones, DiasDe(Fecha(desde), 1, 5, Jornada("08:00", "16:30"))];
+
+        Assert.Throws<HorarioInvalidoException>(
+            () => vigente.ExigirCon(horario.Id, Crecer("2027-03-08"), Fecha("2027-03-08"), Hoy));
+        vigente.ExigirCon(horario.Id, Crecer("2027-03-15"), Fecha("2027-03-15"), Hoy);
+    }
+
+    private static readonly DateOnly Hoy = Fecha("2027-03-01"); // Lunes.
+    private static readonly Horario L_V =
+        ConVersiones([DiasDe(Fecha("2020-01-01"), 1, 5, Jornada("08:00", "16:30"))]);
+    private static readonly HorarioVigente SinHorario = new([], []);
+
+    private static HorarioVigente ConFija(Horario horario) => new([Asignar(horario, Hoy, hasta: null)], []);
+
+    private static Asignacion Asignar(Horario horario, DateOnly desde, DateOnly? hasta) =>
+        new(Guid.NewGuid(), horario.Id, horario.Versiones, desde, hasta);
 
     /// <summary>Seis horas diarias: así ni seis días llegan al máximo semanal.</summary>
     private static DiasDeHorario DiasDe(DateOnly desde, int primero, int ultimo, Jornada? jornada = null) => new(

@@ -61,14 +61,7 @@ public sealed class RepositorioHorarios(CertusDbContext db) : IHorarios
         IQueryable<HorarioModel> horarios, IQueryable<HorarioDiaModel> dias, CancellationToken cancelacion)
     {
         var filas = await horarios.AsNoTracking().OrderBy(h => h.Nombre).ToListAsync(cancelacion);
-        var versiones = (await dias.AsNoTracking().ToListAsync(cancelacion))
-            .GroupBy(dia => (dia.IdHorario, dia.Desde))
-            .OrderBy(version => version.Key.Desde)
-            .ToLookup(version => version.Key.IdHorario, version => new DiasDeHorario(
-                version.Key.Desde,
-                version.ToDictionary(
-                    dia => DiaDeLaSemana.De(dia.DiaSemana),
-                    dia => new Jornada(dia.Entrada, dia.Salida, dia.MinutosDescanso, dia.DescansoCuenta))));
+        var versiones = await dias.PorHorario(cancelacion);
         return [.. filas.Select(fila => new Horario(fila.Id, fila.Nombre, fila.Activo, [.. versiones[fila.Id]]))];
     }
 
@@ -84,4 +77,19 @@ public sealed class RepositorioHorarios(CertusDbContext db) : IHorarios
             MinutosDescanso = dia.Value.MinutosDescanso,
             DescansoCuenta = dia.Value.DescansoCuenta,
         });
+}
+
+public static class VersionesGuardadas
+{
+    /// <summary>Las versiones de cada horario, en orden de fecha.</summary>
+    public static async Task<ILookup<Guid, DiasDeHorario>> PorHorario(
+        this IQueryable<HorarioDiaModel> dias, CancellationToken cancelacion) =>
+        (await dias.AsNoTracking().ToListAsync(cancelacion))
+            .GroupBy(dia => (dia.IdHorario, dia.Desde))
+            .OrderBy(version => version.Key.Desde)
+            .ToLookup(version => version.Key.IdHorario, version => new DiasDeHorario(
+                version.Key.Desde,
+                version.ToDictionary(
+                    dia => DiaDeLaSemana.De(dia.DiaSemana),
+                    dia => new Jornada(dia.Entrada, dia.Salida, dia.MinutosDescanso, dia.DescansoCuenta))));
 }

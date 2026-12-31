@@ -1,6 +1,8 @@
 using System.Text.Json;
+using Certus.Api.Modules.Horarios.Domain;
 using Certus.Api.Shared;
 using Xunit;
+using static Certus.Tests.Contrato.Equipos;
 using static Certus.Tests.Contrato.Respuestas;
 
 namespace Certus.Tests.Contrato;
@@ -9,6 +11,9 @@ namespace Certus.Tests.Contrato;
 public sealed class HorariosContrato
 {
     private const string Rh = "gerente.rh";
+    private const string Asignaciones = "horarios/asignaciones";
+    private const string Propio = "Otra persona debe cambiar tu horario";
+    private const string SinPermiso = "No tienes permiso para realizar esta acción";
     private const string NoExiste = $"Horario con id {IdInexistente} no encontrado";
 
     private static readonly DateOnly Hoy = TimeProvider.System.Hoy();
@@ -62,7 +67,7 @@ public sealed class HorariosContrato
         var exceden = await Lista(rh, "horarios/revision?anio=2030");
 
         Igual(
-            new { id, nombre, activo = true, horas_semana = 40.08, maximo_semanal = 40 }, exceden.Single(h => h.Id() == id));
+            new { id, nombre, activo = true, horas_semana = 40.08, maximo_semanal = 40, empleados = Array.Empty<object>() }, exceden.Single(h => h.Id() == id));
         Assert.DoesNotContain(permitido, exceden.Select(h => h.Id()));
         Assert.DoesNotContain(id, (await Lista(rh, "horarios/revision?anio=2025")).Select(h => h.Id()));
     }
@@ -152,6 +157,11 @@ public sealed class HorariosContrato
             ("PATCH", "horarios/abc", "{}"),
             ("PUT", "horarios/abc/dias/ayer", "{}"),
             ("GET", "horarios/revision", null),
+            ("POST", Asignaciones, "{}"),
+            ("PATCH", $"{Asignaciones}/abc", "{}"),
+            ("DELETE", $"{Asignaciones}/abc", null),
+            ("PUT", "horarios/empleados/abc/dias/ayer", "{}"),
+            ("DELETE", "horarios/empleados/abc/dias/ayer", null),
         ];
 
         foreach (var (metodo, ruta, cuerpo) in reservadas.Prepend(("GET", "horarios/", null)))
@@ -161,9 +171,215 @@ public sealed class HorariosContrato
 
         foreach (var (metodo, ruta, cuerpo) in reservadas)
         {
-            await empleado.Enviar(metodo, ruta, cuerpo).Rechaza(403, "No tienes permiso para realizar esta acción");
+            await empleado.Enviar(metodo, ruta, cuerpo).Rechaza(403, SinPermiso);
         }
     }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
+    public async Task RH_asigna_horarios_fijos_temporales_y_de_un_dia(string url)
+    {
+        using var rh = await Backend.Como(url, Rh);
+        var (_, _, ana, beto, _, _) = await CrearEquipo(url);
+        var (fijo, temporal) = (await Crear(rh, Dias(1, 4)), await Crear(rh, Dias(2, 5)));
+        var finDeSemana = await Crear(rh, Dias(6, 7));
+
+        // El primero puede empezar en el pasado, y varias personas se asignan a la vez.
+        var pasado = Hoy.AddDays(-20);
+        await Asignar(rh, fijo, pasado, null, ana, beto).Rechaza(
+            422, string.Join("; ", new[] { "Ana Pérez", "Beto Pérez" }.Select(
+                nombre => $"{nombre}: Ese horario aún no tiene días el {pasado:yyyy-MM-dd}")));
+        var creadas = (await Asignar(rh, fijo, Hoy, null, ana, beto).Espera(201)).EnumerateArray().ToArray();
+        Assert.Equal([ana.Id, beto.Id], creadas.Select(a => a.Id("id_empleado")));
+        Assert.All(creadas, a => Igual(
+            new { id = a.Id(), id_empleado = a.Id("id_empleado"), id_horario = fijo, desde = Hoy, hasta = (DateOnly?)null,
+                avisos = a.GetProperty("avisos") }, a));
+
+        // Si una persona no puede, no se guarda ninguna.
+        var suya = (await Asignar(rh, temporal, Lunes, Lunes.AddDays(6), ana).Espera(201))[0].Id();
+        await Asignar(rh, temporal, Lunes.AddDays(6), Lunes.AddDays(8), beto, ana)
+            .Rechaza(409, "Ana Pérez: Ya tiene un horario temporal en esas fechas");
+        await Asignar(rh, temporal, Lunes.AddDays(6), Lunes.AddDays(8), beto).Espera(201);
+        await Asignar(rh, fijo, Hoy, null, ana).Rechaza(409, "Ana Pérez: Ya tiene un horario fijo que empieza ese día");
+
+        var movida = await rh.Enviar("PATCH", $"{Asignaciones}/{suya}", Json(new { hasta = Lunes.AddDays(13) })).Espera(200);
+        Assert.Equal($"{Lunes.AddDays(13):yyyy-MM-dd}", movida.GetProperty("hasta").GetString());
+        await Asignar(rh, temporal, Lunes.AddDays(13), Lunes.AddDays(20), ana).Espera(409);
+        await rh.Enviar("PATCH", $"{Asignaciones}/{creadas[0].Id()}", Json(new { hasta = Lunes })).Rechaza(
+            422, "Solo una asignación temporal tiene fecha final");
+        await rh.Enviar("DELETE", $"{Asignaciones}/{suya}").Espera(204);
+        await rh.Enviar("DELETE", $"{Asignaciones}/{suya}").Rechaza(404, $"Asignación con id {suya} no encontrada");
+
+        // Un día: descansa el viernes y trabaja el domingo.
+        var (viernes, domingo) = (Lunes.AddDays(4), Lunes.AddDays(6));
+        Igual(
+            new { id_empleado = ana.Id, fecha = viernes, descansa = true, entrada = (string?)null, salida = (string?)null,
+                minutos_descanso = (int?)null, descanso_cuenta = (bool?)null, avisos = Array.Empty<string>() },
+            await CambiarDia(rh, ana.Id, viernes, Descanso).Espera(200));
+        await CambiarDia(rh, ana.Id, domingo, Trabajo("12:30")).Espera(200);
+        var cambio = await CambiarDia(rh, ana.Id, domingo, Trabajo("16:30")).Espera(200);
+        Assert.Equal("16:30", cambio.GetProperty("salida").GetString());
+        Assert.Contains("Trabajar en domingo da derecho a una prima de al menos 25 %",
+            cambio.GetProperty("avisos").EnumerateArray().Select(a => a.GetString()));
+        await CambiarDia(rh, ana.Id, viernes, Trabajo("16:30")).Espera(422); // Serían 48 horas.
+        await CambiarDia(rh, ana.Id, domingo, null).Espera(204);
+        await CambiarDia(rh, ana.Id, domingo, null).Rechaza(404, $"No hay un cambio de horario el {domingo:yyyy-MM-dd}");
+
+        // Cambiar el horario revisa a quien lo tiene: Beto trabaja también un sábado.
+        await CambiarDia(rh, beto.Id, Lunes.AddDays(19), Trabajo("16:30")).Espera(200);
+        await CambiarDias(rh, fijo, Lunes.AddDays(14), Dias(1, 5)).Rechaza(
+            422, $"Beto Pérez: La semana del {Lunes.AddDays(14):yyyy-MM-dd} pasa del máximo de {Maximo(Lunes.AddDays(20).Year)} horas");
+        await CambiarDias(rh, fijo, Lunes.AddDays(14), Dias(1, 3)).Espera(200);
+
+        // Uno desactivado no se asigna.
+        await rh.Enviar("PATCH", $"horarios/{finDeSemana}", """{"activo":false}""").Espera(200);
+        await Asignar(rh, finDeSemana, Lunes, null, ana).Rechaza(422, "El horario está desactivado");
+        await rh.Enviar("DELETE", $"empleados/{ana.Id}").Espera(409);
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
+    public async Task Cada_quien_asigna_dentro_de_su_alcance_y_nunca_el_suyo(string url)
+    {
+        using var rh = await Backend.Como(url, Rh);
+        var (_, coordinador, ana, _, _, _) = await CrearEquipo(url);
+        var ajeno = new Persona(rh, await Backend.IdEmpleado(await Backend.Como(url, "desarrollo")));
+        var horario = await Crear(rh, Dias(1, 5));
+        await Asignar(coordinador.Cliente, horario, Hoy, null, ana).Rechaza(403, SinPermiso);
+        var permisos = new[] { "vacaciones.aprobar", "horarios.asignar", "horarios.administrar" };
+        var rol = (await rh.Enviar("POST", "roles/", Json(new { nombre = Unico(), rol = "COORDINADOR", permisos }))
+            .Espera(201)).Id("id_rol");
+        await rh.Enviar("PUT", $"roles/empleados/{coordinador.Id}", Json(new { id_rol = rol })).Espera(200);
+
+        await Asignar(coordinador.Cliente, horario, Hoy, null, ana).Espera(201);
+        await Asignar(coordinador.Cliente, horario, Hoy, null, ajeno).Rechaza(404, $"Empleado con id {ajeno.Id} no encontrado");
+        await Asignar(coordinador.Cliente, horario, Hoy, null, coordinador).Rechaza(403, Propio);
+        await CambiarDia(coordinador.Cliente, ana.Id, Lunes, Descanso).Espera(200);
+        await CambiarDia(coordinador.Cliente, ajeno.Id, Lunes, Descanso).Rechaza(404, $"Empleado con id {ajeno.Id} no encontrado");
+        await CambiarDia(coordinador.Cliente, coordinador.Id, Lunes, Descanso).Rechaza(403, Propio);
+        await CambiarDia(coordinador.Cliente, coordinador.Id, Lunes, null).Rechaza(403, Propio);
+        await Asignar(rh, horario, Hoy, null, new Persona(rh, await Backend.IdEmpleado(rh))).Rechaza(403, Propio);
+
+        // Las de otras áreas responden como si no existieran.
+        var ajena = (await Asignar(rh, horario, Lunes, null, ajeno).Espera(201))[0].Id();
+        await coordinador.Cliente.Enviar("DELETE", $"{Asignaciones}/{ajena}").Rechaza(404, $"Asignación con id {ajena} no encontrada");
+        await coordinador.Cliente.Enviar("PATCH", $"{Asignaciones}/{ajena}", Json(new { hasta = Lunes }))
+            .Rechaza(404, $"Asignación con id {ajena} no encontrada");
+
+        // Tampoco cambia el suyo al editar el horario que tiene.
+        var propia = (await Asignar(rh, horario, Hoy, null, coordinador).Espera(201))[0].Id();
+        await coordinador.Cliente.Enviar("DELETE", $"{Asignaciones}/{propia}").Rechaza(403, Propio);
+        await CambiarDias(coordinador.Cliente, horario, Lunes, Dias(1, 4)).Rechaza(403, Propio);
+        await CambiarDias(rh, horario, Lunes, Dias(1, 5, "16:31")).Espera(200);
+
+        // La revisión solo nombra a las personas de su alcance.
+        Assert.Equal(["Ana Pérez", "Carla Pérez"], await EnRevision(coordinador.Cliente));
+        Assert.Contains("Ana Pérez", await EnRevision(rh));
+        Assert.Equal(3, (await EnRevision(rh)).Length);
+        await rh.Enviar("DELETE", $"{Asignaciones}/{ajena}").Espera(204);
+
+        async Task<string?[]> EnRevision(HttpClient cliente) =>
+        [
+            .. (await Lista(cliente, "horarios/revision?anio=2030")).Single(h => h.Id() == horario)
+                .GetProperty("empleados").EnumerateArray().Select(e => e.GetProperty("nombre").GetString()),
+        ];
+    }
+
+    /// <summary>Cada cambio cabe por separado, pero juntos serían 48 horas.</summary>
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
+    public async Task Dos_cambios_simultaneos_no_pasan_juntos_el_maximo(string url)
+    {
+        using var rh = await Backend.Como(url, Rh);
+        var (_, _, ana, _, _, _) = await CrearEquipo(url);
+        await Asignar(rh, await Crear(rh, Dias(1, 4)), Hoy, null, ana).Espera(201);
+
+        var respuestas = await Task.WhenAll(
+            CambiarDia(rh, ana.Id, Lunes.AddDays(4), Trabajo("16:30")),
+            CambiarDia(rh, ana.Id, Lunes.AddDays(5), Trabajo("16:30")));
+
+        Assert.Equal([200, 422], respuestas.Select(r => (int)r.StatusCode).Order());
+    }
+
+    /// <summary>Quien asigna también se bloquea: si no, dos personas que se asignan entre sí se esperarían para siempre.</summary>
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
+    public async Task Asignaciones_y_cambios_cruzados_no_se_esperan_entre_si(string url)
+    {
+        using var rh = await Backend.Como(url, Rh);
+        using var otra = await Backend.Como(url, "rh");
+        var (deRh, deOtra) = (await Backend.IdEmpleado(rh), await Backend.IdEmpleado(otra));
+        var (uno, dos) = (await Crear(rh, Dias(1, 4)), await Crear(rh, Dias(1, 4)));
+        var (_, _, ana, beto, _, _) = await CrearEquipo(url);
+        await Asignar(rh, uno, Hoy, null, ana, beto).Espera(201);
+
+        for (var ronda = 0; ronda < 5; ronda++)
+        {
+            var fecha = Lunes.AddDays(7 * ronda);
+            await Task.WhenAll(
+                CambiarDia(rh, deOtra, fecha, Descanso).Espera(200),
+                CambiarDia(otra, deRh, fecha, Descanso).Espera(200),
+                CambiarDias(rh, uno, fecha, Dias(1, 3)).Espera(200),
+                Asignar(otra, dos, fecha, fecha, beto, ana).Espera(201));
+        }
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Backend.Todos), MemberType = typeof(Backend))]
+    public async Task Rechaza_asignaciones_invalidas(string url)
+    {
+        using var rh = await Backend.Como(url, Rh);
+        var id = (await rh.Enviar("POST", "empleados/", "{}").Espera(201)).Id(); // Sin estatus: no está en activo.
+        var horario = await Crear(rh, Dias(1, 5));
+        var persona = new Persona(rh, id);
+
+        await Campo("POST", Asignaciones, "{}", "body.id_horario", "body.empleados", "body.desde", "body.motivo");
+        await Campo("POST", Asignaciones, """{"id_horario":1,"empleados":["x",2],"desde":"x","hasta":"x","motivo":" ","acuerdo":3,"y":1}""",
+            "body.id_horario", "body.empleados.0", "body.empleados.1", "body.desde", "body.hasta", "body.motivo", "body.acuerdo", "body.y");
+        await Campo("POST", Asignaciones, Json(new { id_horario = horario, empleados = Array.Empty<Guid>(), desde = Hoy, motivo = "x" }),
+            "body.empleados");
+        await Campo("PATCH", $"{Asignaciones}/abc", "{}", "path.id_asignacion");
+        await Campo("PATCH", $"{Asignaciones}/{id}", "{}", "body.hasta");
+        await Campo("PUT", "horarios/empleados/abc/dias/ayer", "{}", "path.id_empleado", "path.fecha");
+        var dia = $"horarios/empleados/{id}/dias/{Lunes:yyyy-MM-dd}";
+        await Campo("PUT", dia, "{}", "body.descansa", "body.motivo");
+        await Campo("PUT", dia, """{"descansa":false,"motivo":"x"}""",
+            "body.entrada", "body.salida", "body.minutos_descanso", "body.descanso_cuenta");
+        await Campo("PUT", dia, """{"descansa":true,"motivo":"x","entrada":"08:00"}""", "body.entrada");
+
+        await Asignar(rh, horario, Hoy, null, persona).Rechaza(422, $"{id}: No está en activo");
+        await Asignar(rh, Guid.Empty, Hoy, null, persona).Rechaza(404, NoExiste);
+        await Asignar(rh, horario, Hoy, null, new Persona(rh, Guid.Empty)).Rechaza(404, $"Empleado con id {IdInexistente} no encontrado");
+        await rh.Enviar("PATCH", $"{Asignaciones}/{IdInexistente}", Json(new { hasta = Hoy }))
+            .Rechaza(404, $"Asignación con id {IdInexistente} no encontrada");
+        await CambiarDia(rh, id, DateOnly.MaxValue, Descanso).Espera(422);
+
+        async Task Campo(string metodo, string destino, string cuerpo, params string[] campos) =>
+            Assert.Equal(campos, Campos(await rh.Enviar(metodo, destino, cuerpo).Espera(422)));
+    }
+
+    private static readonly object Descanso = new { descansa = true, motivo = "Trámite" };
+
+    private static object Trabajo(string salida) => new
+    {
+        descansa = false, entrada = "08:00", salida, minutos_descanso = 30, descanso_cuenta = false, motivo = "Inventario",
+    };
+
+    private static int Maximo(int anio) => LimitesDeJornada.MaximoSemanal(anio) / 60;
+
+    private static Task<HttpResponseMessage> Asignar(
+        HttpClient cliente, Guid id_horario, DateOnly desde, DateOnly? hasta, params Persona[] personas) =>
+        cliente.Enviar("POST", Asignaciones, Json(new
+        {
+            id_horario, empleados = personas.Select(p => p.Id), desde, hasta, motivo = "Prueba", acuerdo = "Contrato, cláusula 5",
+        }));
+
+    /// <param name="cambio">Null quita el cambio.</param>
+    private static Task<HttpResponseMessage> CambiarDia(HttpClient cliente, Guid empleado, DateOnly fecha, object? cambio) =>
+        cliente.Enviar(
+            cambio is null ? "DELETE" : "PUT",
+            $"horarios/empleados/{empleado}/dias/{fecha:yyyy-MM-dd}",
+            cambio is null ? null : Json(cambio));
 
     private static async Task<Guid> Crear(HttpClient rh, object[] dias) =>
         (await rh.Enviar("POST", "horarios/", Json(new { nombre = Unico(), desde = Hoy, dias })).Espera(201)).Id();

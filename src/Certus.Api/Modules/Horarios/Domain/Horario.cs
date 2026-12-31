@@ -11,11 +11,24 @@ public sealed record DiasDeHorario(DateOnly Desde, IReadOnlyDictionary<DayOfWeek
             .Select(dia => new DiaDeHorario(dia, OrigenHorario.FIJO, Dias.GetValueOrDefault(dia.DayOfWeek)))];
 }
 
+public static class VersionesDeHorario
+{
+    /// <summary>Null si en esa fecha el horario aún no tenía días.</summary>
+    public static DiasDeHorario? Vigente(this IEnumerable<DiasDeHorario> versiones, DateOnly fecha) =>
+        versiones.Where(version => version.Desde <= fecha).MaxBy(version => version.Desde);
+
+    /// <summary>De la semana más larga entre esas fechas; 0 si aún no tenía días.</summary>
+    public static int MinutosPorSemana(this IReadOnlyList<DiasDeHorario> versiones, DateOnly desde, DateOnly hasta) =>
+        versiones.Where(version => version.Desde > desde && version.Desde <= hasta)
+            .Append(versiones.Vigente(desde))
+            .Max(version => version?.MinutosPorSemana ?? 0);
+}
+
 /// <summary>Cambiar sus días agrega una versión nueva; las anteriores se conservan.</summary>
 /// <param name="Versiones">En orden de fecha.</param>
 public sealed record Horario(Guid Id, string Nombre, bool Activo, IReadOnlyList<DiasDeHorario> Versiones)
 {
-    private const int MaximoAniosDeAnticipacion = 5;
+    public const int MaximoAniosDeAnticipacion = 5;
 
     /// <param name="dias">Pueden empezar en el pasado, para quien ya trabajaba así.</param>
     public static Horario Nuevo(string nombre, DiasDeHorario dias, DateOnly hoy)
@@ -45,22 +58,16 @@ public sealed record Horario(Guid Id, string Nombre, bool Activo, IReadOnlyList<
         foreach (var cambio in cambiado.Versiones.Select(v => v.Desde).Where(desde => desde >= nuevos.Desde).Take(2))
         {
             LimitesDeJornada.Exigir(
-                new HorarioVigente([new Asignacion(cambiado, DateOnly.MinValue, Hasta: null)], [])
+                new HorarioVigente([new Asignacion(Guid.Empty, Id, cambiado.Versiones, DateOnly.MinValue, Hasta: null)], [])
                     .Entre(cambio.AddDays(-6), cambio.AddDays(6)));
         }
 
         return cambiado;
     }
 
-    /// <summary>Null si en esa fecha el horario aún no tenía días.</summary>
-    public DiasDeHorario? VersionDel(DateOnly fecha) =>
-        Versiones.Where(version => version.Desde <= fecha).MaxBy(version => version.Desde);
-
     /// <summary>De la semana más larga de ese año; 0 si aún no tenía días.</summary>
     public int MinutosPorSemanaEn(int anio) =>
-        Versiones.Where(version => version.Desde.Year == anio)
-            .Append(VersionDel(new DateOnly(anio, 1, 1)))
-            .Max(version => version?.MinutosPorSemana ?? 0);
+        Versiones.MinutosPorSemana(new DateOnly(anio, 1, 1), new DateOnly(anio, 12, 31));
 
     private static void ExigirValidos(DiasDeHorario dias, DateOnly hoy)
     {

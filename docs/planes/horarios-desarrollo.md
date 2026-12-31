@@ -139,17 +139,17 @@ anteriores se conserven.
 
 ### Tarea 5. Asignaciones y cambios
 
-- [ ] `POST /horarios/asignaciones` recibe de 1 a 100 personas. Se guardan todas o ninguna; el error indica cuáles fallan.
-- [ ] Sin `hasta`, es fija; con `hasta`, temporal. Dos temporales encimadas responden 409.
-- [ ] `desde` es hoy o después. El primer horario de una persona puede empezar desde su fecha de alta.
-- [ ] Mover el final de una temporal y borrar una asignación que aún no empieza.
-- [ ] Cambiar un día o quitar ese cambio.
-- [ ] Orden de los bloqueos: el horario y después los empleados, por id. Con el bloqueo se revisa la semana completa.
-- [ ] Un horario desactivado no se asigna, pero quien ya lo tiene lo conserva.
-- [ ] `GET /horarios/revision` agrega a las personas con cada horario.
-- [ ] Al cambiar los días de un horario, revisar también a quienes ya lo tienen: sus temporales y cambios de un día pueden hacer que la semana
+- [x] `POST /horarios/asignaciones` recibe de 1 a 100 personas. Se guardan todas o ninguna; el error indica cuáles fallan.
+- [x] Sin `hasta`, es fija; con `hasta`, temporal. Dos temporales encimadas responden 409.
+- [x] `desde` es hoy o después. El primer horario de una persona puede empezar desde su fecha de alta.
+- [x] Mover el final de una temporal y borrar una asignación que aún no empieza.
+- [x] Cambiar un día o quitar ese cambio.
+- [x] Orden de los bloqueos: el horario y después los empleados, por id. Con el bloqueo se revisa la semana completa.
+- [x] Un horario desactivado no se asigna, pero quien ya lo tiene lo conserva.
+- [x] `GET /horarios/revision` agrega a las personas con cada horario.
+- [x] Al cambiar los días de un horario, revisar también a quienes ya lo tienen: sus temporales y cambios de un día pueden hacer que la semana
   pase del máximo.
-- [ ] Decidir si alguien puede editar el horario que tiene asignado. Hoy podría cambiar así el suyo.
+- [x] Nadie edita los días de un horario que tiene asignado: lo hace otra persona. Decidido el 31 de diciembre de 2026.
 
 ```json
 POST /api/v1/horarios/asignaciones
@@ -165,18 +165,19 @@ POST /api/v1/horarios/asignaciones
 
 **Pruebas de contrato:**
 
-- [ ] RH asigna a cualquiera menos a sí mismo (403).
-- [ ] Un coordinador con el permiso asigna a su equipo; fuera de él responde 404, y sin el permiso, 403.
-- [ ] La temporal termina y vuelve la fija.
-- [ ] Dos cambios simultáneos a la misma persona no pasan juntos el máximo semanal.
-- [ ] `auditoria` guarda los nombres de los campos, no sus valores.
-- [ ] Una persona con horario, o que lo asignó, no se borra (409).
+- [x] RH asigna a cualquiera menos a sí mismo (403).
+- [x] Un coordinador con el permiso asigna a su equipo; fuera de él responde 404, y sin el permiso, 403.
+- [x] La temporal termina y vuelve la fija.
+- [x] Dos cambios simultáneos a la misma persona no pasan juntos el máximo semanal.
+- [x] `auditoria` guarda los nombres de los campos, no sus valores.
+- [x] Una persona con horario, o que lo asignó, no se borra (409).
 
 ### Tarea 6. Consultas
 
 - [ ] `GET /horarios/empleados/{id}?desde=&hasta=`: hasta 62 días, uno por fecha, con horas, origen (`FIJO`, `TEMPORAL`, `CAMBIO` o
   `SIN_HORARIO`) y si es descanso oficial o vacaciones aprobadas.
 - [ ] `GET /horarios/semana?desde=&id_departamento=`: con `limit`, `offset` y `X-Total-Count`, y el alcance aplicado en SQL.
+- [ ] Listar las asignaciones de una persona con su id: sin él, la pantalla no puede mover ni borrar una.
 - [ ] El número de consultas no crece con el número de personas.
 - [ ] Cada persona ve el suyo; un empleado que pide el de otro recibe 404.
 

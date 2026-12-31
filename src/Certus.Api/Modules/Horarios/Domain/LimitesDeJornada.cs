@@ -19,11 +19,16 @@ public static class LimitesDeJornada
 
     /// <param name="dias">Fechas consecutivas y en orden. Una semana incompleta solo suma los días que trae.</param>
     /// <exception cref="HorarioInvalidoException">La ley prohíbe ese horario.</exception>
-    public static void Exigir(IReadOnlyList<DiaDeHorario> dias)
+    public static void Exigir(IReadOnlyList<DiaDeHorario> dias) => Exigir(dias, DateOnly.MinValue, DateOnly.MaxValue);
+
+    /// <summary>Revisa las horas solo de las semanas que tocan esas fechas; lo demás, de todos los días.</summary>
+    /// <param name="dias">Como en la otra versión de este método.</param>
+    /// <exception cref="HorarioInvalidoException">La ley prohíbe ese horario.</exception>
+    public static void Exigir(IReadOnlyList<DiaDeHorario> dias, DateOnly desde, DateOnly hasta)
     {
         RechazarTurnosEncimados(dias);
         RechazarSinDescanso(dias);
-        foreach (var (lunes, minutos) in MinutosPorSemana(dias))
+        foreach (var (lunes, minutos) in MinutosPorSemana(dias).Where(s => s.Lunes <= hasta && s.Lunes.AddDays(6) >= desde))
         {
             var maximo = MaximoSemanal(AnioDeLaSemana(lunes));
             if (minutos > maximo)
@@ -34,7 +39,7 @@ public static class LimitesDeJornada
         }
     }
 
-    /// <param name="dias">Como en <see cref="Exigir"/>.</param>
+    /// <param name="dias">Fechas consecutivas y en orden.</param>
     public static IReadOnlyList<Aviso> Avisos(
         IReadOnlyList<DiaDeHorario> dias, IReadOnlySet<DateOnly> descansosOficiales) =>
     [

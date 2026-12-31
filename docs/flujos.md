@@ -119,6 +119,9 @@ de rol, permisos o jefatura vale desde la siguiente petición.
 | Asignar un rol con base RH | El rol → el empleado | Dos asignaciones a la vez |
 | Quitar un rol, inactivar o borrar a un empleado y borrar una cuenta | Las filas de roles con base RH | Que las dos últimas personas de RH pierdan el acceso a la vez |
 | Editar o dar de baja un rol | El rol | Que dos cambios se pisen |
+| Cambiar los días de un horario | El horario y luego las personas que lo tienen, por id | Que alguien quede fuera de la ley por dos cambios a la vez |
+| Asignar un horario | El horario y luego las personas y quien asigna, por id | Lo mismo, y que dos asignaciones cruzadas se esperen entre sí |
+| Cambiar un día | La persona y quien lo cambia, por id | Lo mismo |
 
 Respeta el orden de la tabla: si dos operaciones bloquean en orden distinto, pueden esperarse entre sí.
 

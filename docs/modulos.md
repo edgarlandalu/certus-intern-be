@@ -310,15 +310,20 @@ Reúne en una consulta los descansos obligatorios, las fechas que registra RH y 
 
 ## horarios
 
-Define horarios reutilizables que cumplen la LFT. Falta asignarlos a las personas; el avance está en su
-[plan](planes/horarios-desarrollo.md).
+Define horarios reutilizables que cumplen la LFT y los asigna a las personas. Falta consultarlos por persona y por equipo; el avance está
+en su [plan](planes/horarios-desarrollo.md).
 
 | Método | Ruta | Requiere |
 |---|---|---|
 | GET | `/horarios/` | Sesión |
 | POST, PATCH | `/horarios/` y `/{id_horario}` | `horarios.administrar` |
 | PUT | `/horarios/{id_horario}/dias/{desde}` | `horarios.administrar` |
-| GET | `/horarios/revision?anio=` | `horarios.administrar`. Los que pasan del máximo semanal de ese año |
+| GET | `/horarios/revision?anio=` | `horarios.administrar`. Los que pasan del máximo semanal de ese año, con las personas del alcance |
+| POST | `/horarios/asignaciones` | `horarios.asignar` y alcance. De 1 a 100 personas |
+| PATCH, DELETE | `/horarios/asignaciones/{id_asignacion}` | `horarios.asignar` y alcance |
+| PUT, DELETE | `/horarios/empleados/{id_empleado}/dias/{fecha}` | `horarios.asignar` y alcance |
+
+**Horarios**
 
 - `dia` va de 1 (lunes) a 7 (domingo); el que no aparece es de descanso. Las horas son locales (`HH:mm`) y, si la salida es menor que la
   entrada, el turno termina al día siguiente.
@@ -330,7 +335,20 @@ Define horarios reutilizables que cumplen la LFT. Falta asignarlos a las persona
 - **Se avisa en `avisos`:** más de 8 horas diurnas, 7.5 mixtas o 7 nocturnas en un día, trabajo en domingo y semanas que pasarán del máximo
   del año siguiente.
 - Un horario no se borra: se desactiva. El nombre es único, sin distinguir mayúsculas.
+- Cambiar sus días aplica a todos los que lo tienen. Si alguno dejaría de cumplir la ley, no se guarda y el error lo nombra.
 - Crear y editar se registran en `auditoria` como `horario.editar`.
+
+**Asignaciones**
+
+- Cada día rige el cambio de ese día; si no hay, la asignación temporal; si no, la última fija.
+- Sin `hasta` es fija y rige hasta que empieza otra. Con `hasta` es temporal, y al terminar vuelve la fija. Dos temporales no se enciman, ni
+  dos fijas empiezan el mismo día (409).
+- El pasado no cambia: todo empieza hoy o después. Solo el primer horario de una persona puede empezar antes, desde su fecha de alta.
+- Se asigna a todas las personas pedidas o a ninguna; el error indica cuáles no pueden y por qué. Deben estar activas, y el horario también.
+- Cada cambio revisa la ley en los días que toca, junto con los que ya tenía la persona.
+- RH alcanza a todos; los demás, a los departamentos a su cargo. Fuera del alcance responde 404.
+- **Nadie cambia su propio horario (403)**, tampoco al editar los días de uno que tiene asignado.
+- `motivo` es obligatorio y `acuerdo`, opcional. En `auditoria` quedan como `horario.asignar` y `horario.cambiar_dia`, con el id de la persona.
 
 ## vacaciones
 

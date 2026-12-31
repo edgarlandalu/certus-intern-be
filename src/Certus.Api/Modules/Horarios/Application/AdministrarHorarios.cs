@@ -10,9 +10,11 @@ namespace Certus.Api.Modules.Horarios.Application;
 public sealed record DiaDto(int Dia, string Entrada, string Salida, int MinutosDescanso, bool DescansoCuenta)
 {
     public static DiaDto De(DayOfWeek dia, Jornada jornada) => new(
-        dia.Numero(), Hora(jornada.Entrada), Hora(jornada.Salida), jornada.MinutosDescanso, jornada.DescansoCuenta);
-
-    private static string Hora(TimeOnly hora) => hora.ToString("HH:mm", CultureInfo.InvariantCulture);
+        dia.Numero(),
+        Horas.Texto(jornada.Entrada),
+        Horas.Texto(jornada.Salida),
+        jornada.MinutosDescanso,
+        jornada.DescansoCuenta);
 }
 
 /// <param name="Dias">Un día que no aparece es de descanso.</param>
@@ -38,32 +40,17 @@ public sealed record HorarioDto(Guid Id, string Nombre, bool Activo, IReadOnlyLi
         horario.Id, horario.Nombre, horario.Activo, [.. horario.Versiones.Select(version => VersionDto.De(version, hoy))]);
 }
 
-/// <param name="HorasSemana">De su semana más larga en ese año.</param>
-public sealed record HorarioExcedidoDto(Guid Id, string Nombre, bool Activo, decimal HorasSemana, decimal MaximoSemanal);
-
 public static class Horas
 {
     public static decimal De(int minutos) => Math.Round(minutos / 60m, 2);
+
+    public static string Texto(TimeOnly hora) => hora.ToString("HH:mm", CultureInfo.InvariantCulture);
 }
 
-public sealed class AdministrarHorarios(IHorarios horarios, ITransacciones transacciones, TimeProvider reloj)
+public sealed class AdministrarHorarios(IHorarios horarios, TimeProvider reloj)
 {
     public async Task<IReadOnlyList<HorarioDto>> Listar(CancellationToken cancelacion) =>
         [.. (await horarios.Listar(cancelacion)).Select(Dto)];
-
-    /// <summary>Los que pasan del máximo semanal de ese año, para corregirlos antes de que empiece.</summary>
-    public async Task<IReadOnlyList<HorarioExcedidoDto>> ExcedidosEn(int anio, CancellationToken cancelacion)
-    {
-        var maximo = LimitesDeJornada.MaximoSemanal(anio);
-        return
-        [
-            .. from horario in await horarios.Listar(cancelacion)
-               let minutos = horario.MinutosPorSemanaEn(anio)
-               where minutos > maximo
-               select new HorarioExcedidoDto(
-                   horario.Id, horario.Nombre, horario.Activo, Horas.De(minutos), Horas.De(maximo)),
-        ];
-    }
 
     public async Task<HorarioDto> Crear(string nombre, DiasDeHorario dias, CancellationToken cancelacion)
     {
@@ -76,25 +63,15 @@ public sealed class AdministrarHorarios(IHorarios horarios, ITransacciones trans
     public async Task<HorarioDto> Editar(Guid id, string? nombre, bool? activo, CancellationToken cancelacion)
     {
         await horarios.Editar(id, nombre, activo, cancelacion);
-        return Dto(await Existente(id, cancelacion));
-    }
-
-    public async Task<HorarioDto> CambiarDias(Guid id, DiasDeHorario dias, CancellationToken cancelacion)
-    {
-        Horario? cambiado = null;
-        await transacciones.Ejecutar(
-            async () =>
-            {
-                await horarios.Bloquear(id, cancelacion);
-                cambiado = (await Existente(id, cancelacion)).ConDias(dias, reloj.Hoy());
-                await horarios.GuardarDias(id, dias, cancelacion);
-            },
-            cancelacion);
-        return Dto(cambiado!);
+        return Dto(await horarios.Exigir(id, cancelacion));
     }
 
     private HorarioDto Dto(Horario horario) => HorarioDto.De(horario, reloj.Hoy());
+}
 
-    private async Task<Horario> Existente(Guid id, CancellationToken cancelacion) =>
+public static class HorarioExistente
+{
+    /// <exception cref="HorarioNoEncontradoException">No existe.</exception>
+    public static async Task<Horario> Exigir(this IHorarios horarios, Guid id, CancellationToken cancelacion) =>
         await horarios.Buscar(id, cancelacion) ?? throw new HorarioNoEncontradoException(id);
 }

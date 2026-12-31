@@ -74,7 +74,8 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
         TokenInvalidoException or CredencialesInvalidasException => 401,
         AccesoDenegadoException or CambioReservadoException or EmpleadoFueraDeAlcanceException
             or ContrasenaIncorrectaException
-            or AccionNoPermitidaException => 403,
+            or AccionNoPermitidaException
+            or HorarioPropioException => 403,
         FechaCalendarioNoEncontradaException
             or DepartamentoNoEncontradoException
             or PuestoNoEncontradoException
@@ -92,6 +93,9 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or SolicitudNoEncontradaException
             or MotivoNoEncontradoException
             or HorarioNoEncontradoException
+            or AsignacionNoEncontradaException
+            or CambioNoEncontradoException
+            or PersonaNoEncontradaException
             or SolicitanteNoEncontradoException => 404,
         NombreRegistradoException
             or JefaturaRepetidaException
@@ -110,6 +114,7 @@ public sealed class ManejadorDeExcepciones : IExceptionHandler
             or LimitePermisoException
             or MotivoRepetidoException
             or HorarioRepetidoException
+            or AsignacionEncimadaException
             or SaldoInsuficienteException
             or SolicitudEncimadaException
             or SolicitudNoDisponibleException => 409,

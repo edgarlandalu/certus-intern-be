@@ -232,10 +232,13 @@ public sealed class Entrada
             return null;
         }
 
-        return Guid.TryParse(LeerTexto(valor), out var id)
-            ? id
-            : Error<Guid?>("uuid_parsing", Loc(campo), "Input should be a valid UUID");
+        return LeerId(Loc(campo), valor);
     }
+
+    private Guid? LeerId(object[] loc, JsonElement valor) =>
+        Guid.TryParse(LeerTexto(valor), out var id)
+            ? id
+            : Error<Guid?>("uuid_parsing", loc, "Input should be a valid UUID");
 
     /// <param name="anteriorA">Si se indica, la fecha debe ser de un día anterior.</param>
     public DateOnly? Fecha(string campo, bool obligatorio = false, DateOnly? anteriorA = null)
@@ -287,30 +290,7 @@ public sealed class Entrada
     /// <summary>Lista obligatoria de objetos. Los errores de cada uno indican su posición.</summary>
     public IReadOnlyList<T>? Lista<T>(string campo, int minimo, int maximo, Func<Entrada, T> leer) where T : class
     {
-        if (!TieneValor(campo, obligatorio: true, out var valor))
-        {
-            return null;
-        }
-
-        if (valor.ValueKind != JsonValueKind.Array)
-        {
-            return Error<IReadOnlyList<T>>("list_type", Loc(campo), "Input should be a valid list");
-        }
-
-        var cantidad = valor.GetArrayLength();
-        if (cantidad < minimo)
-        {
-            return Error<IReadOnlyList<T>>(
-                "too_short", Loc(campo), $"List should have at least {minimo} {Elementos(minimo)}, not {cantidad}");
-        }
-
-        if (cantidad > maximo)
-        {
-            return Error<IReadOnlyList<T>>(
-                "too_long", Loc(campo), $"List should have at most {maximo} {Elementos(maximo)}, not {cantidad}");
-        }
-
-        return [.. valor.EnumerateArray().Select(LeerElemento).OfType<T>()];
+        return Elementos(campo, minimo, maximo)?.Select(LeerElemento).OfType<T>().ToArray();
 
         T? LeerElemento(JsonElement elemento, int indice)
         {
@@ -319,6 +299,40 @@ public sealed class Entrada
                 ? leer(new Entrada(elemento, lugar, _errores))
                 : Error<T>("model_attributes_type", lugar, NoEsObjeto);
         }
+    }
+
+    /// <summary>Lista obligatoria de ids; los repetidos cuentan una vez.</summary>
+    public IReadOnlyList<Guid>? Ids(string campo, int minimo, int maximo) =>
+        Elementos(campo, minimo, maximo)?
+            .Select((elemento, indice) => LeerId([.. Loc(campo), indice], elemento))
+            .OfType<Guid>()
+            .Distinct()
+            .ToArray();
+
+    /// <returns>null si no es una lista con esa cantidad de elementos, que queda como error.</returns>
+    private JsonElement[]? Elementos(string campo, int minimo, int maximo)
+    {
+        if (!TieneValor(campo, obligatorio: true, out var valor))
+        {
+            return null;
+        }
+
+        if (valor.ValueKind != JsonValueKind.Array)
+        {
+            return Error<JsonElement[]>("list_type", Loc(campo), "Input should be a valid list");
+        }
+
+        var cantidad = valor.GetArrayLength();
+        if (cantidad < minimo)
+        {
+            return Error<JsonElement[]>(
+                "too_short", Loc(campo), $"List should have at least {minimo} {NombreDeElementos(minimo)}, not {cantidad}");
+        }
+
+        return cantidad > maximo
+            ? Error<JsonElement[]>(
+                "too_long", Loc(campo), $"List should have at most {maximo} {NombreDeElementos(maximo)}, not {cantidad}")
+            : [.. valor.EnumerateArray()];
     }
 
     public T? Opcion<T>(string campo, bool obligatorio = false) where T : struct, Enum
@@ -454,7 +468,7 @@ public sealed class Entrada
 
     private object[] Loc(string campo) => [.. _lugar, campo];
 
-    private static string Elementos(int cantidad) => cantidad == 1 ? "item" : "items";
+    private static string NombreDeElementos(int cantidad) => cantidad == 1 ? "item" : "items";
 
     private static string Caracteres(int cantidad) => cantidad == 1 ? "character" : "characters";
 

@@ -19,7 +19,15 @@ public static class HorariosEntrada
     private const int DiasPorSemana = 7;
     private const int MinutosPorDia = 24 * 60;
 
-    private sealed record DiaLeido(int? Dia, TimeOnly? Entrada, TimeOnly? Salida, int? MinutosDescanso, bool? DescansoCuenta);
+    public static readonly string[] CamposDeJornada = ["entrada", "salida", "minutos_descanso", "descanso_cuenta"];
+
+    /// <summary>Todavía puede tener campos con error: <see cref="Validada"/> se llama después de validar la entrada.</summary>
+    public sealed record JornadaLeida(TimeOnly? Entrada, TimeOnly? Salida, int? MinutosDescanso, bool? DescansoCuenta)
+    {
+        public Jornada Validada() => new(Entrada!.Value, Salida!.Value, MinutosDescanso!.Value, DescansoCuenta!.Value);
+    }
+
+    private sealed record DiaLeido(int? Dia, JornadaLeida Jornada);
 
     public static async Task<(string Nombre, DiasDeHorario Dias)> LeerHorario(
         HttpRequest peticion, CancellationToken cancelacion)
@@ -69,16 +77,17 @@ public static class HorariosEntrada
         return leido;
     }
 
+    public static JornadaLeida LeerJornada(Entrada entrada) => new(
+        entrada.Hora("entrada", obligatorio: true),
+        entrada.Hora("salida", obligatorio: true),
+        entrada.Entero("minutos_descanso", 0, MinutosPorDia, obligatorio: true),
+        entrada.Booleano("descanso_cuenta", obligatorio: true));
+
     private static IReadOnlyList<DiaLeido>? LeerDias(Entrada entrada) =>
         entrada.Lista("dias", 1, DiasPorSemana, dia =>
         {
-            var leido = new DiaLeido(
-                dia.Entero("dia", 1, DiasPorSemana, obligatorio: true),
-                dia.Hora("entrada", obligatorio: true),
-                dia.Hora("salida", obligatorio: true),
-                dia.Entero("minutos_descanso", 0, MinutosPorDia, obligatorio: true),
-                dia.Booleano("descanso_cuenta", obligatorio: true));
-            dia.SoloCampos("dia", "entrada", "salida", "minutos_descanso", "descanso_cuenta");
+            var leido = new DiaLeido(dia.Entero("dia", 1, DiasPorSemana, obligatorio: true), LeerJornada(dia));
+            dia.SoloCampos(["dia", .. CamposDeJornada]);
             return leido;
         });
 
@@ -89,9 +98,7 @@ public static class HorariosEntrada
             throw Entrada.CuerpoInvalido("Un día no puede repetirse");
         }
 
-        return new DiasDeHorario(desde, dias.ToDictionary(
-            dia => DiaDeLaSemana.De(dia.Dia!.Value),
-            dia => new Jornada(
-                dia.Entrada!.Value, dia.Salida!.Value, dia.MinutosDescanso!.Value, dia.DescansoCuenta!.Value)));
+        return new DiasDeHorario(
+            desde, dias.ToDictionary(dia => DiaDeLaSemana.De(dia.Dia!.Value), dia => dia.Jornada.Validada()));
     }
 }
