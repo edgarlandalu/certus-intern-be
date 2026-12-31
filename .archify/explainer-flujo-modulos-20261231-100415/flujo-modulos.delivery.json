@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "932d7e3d-a6ae-4875-9a8d-49f3b668352b",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\candidate.archify.md",
+  "output": "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\flujo-modulos.html",
+  "specification": {
+    "sha256": "e3acc0a25fef8499bddc8b03a2038c797bc2242c0fe20e18ab9955634a79c497",
+    "bytes": 8916
+  },
+  "artifact": {
+    "sha256": "7ab23f1472be11ecbef044d9229121f9d2cd0cb26e042ad02b646b83b9b483b2",
+    "bytes": 2064317
+  },
+  "explainer": {
+    "preparedSha256": "b87c3d01592a48f536d35682f5828e0ca17ccb69ad8ff816fe797f588dfd85d1",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "sesion",
+        "path": "src/Certus.Api/Modules/Auth/Application/ValidarSesion.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "c0190a01b74a8ae61c8dd7d16828b9809c8fe67e29e5dc55f0f8bf537cd1e572",
+        "bytes": 953
+      },
+      {
+        "kind": "repository",
+        "id": "permiso",
+        "path": "src/Certus.Api/Modules/Roles/Application/ExigirPermiso.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "dce110cbe45981669fb7ee0aa71b03b4315b68f75291231236700abe7e548f51",
+        "bytes": 1096
+      },
+      {
+        "kind": "repository",
+        "id": "alcance",
+        "path": "src/Certus.Api/Modules/Roles/Application/ResolverAlcance.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "8724b556095d8b682767d4c3faf89437725bb8e2310d63b0f5ab6d0f4af81e7b",
+        "bytes": 1273
+      },
+      {
+        "kind": "repository",
+        "id": "editar",
+        "path": "src/Certus.Api/Modules/Empleados/Presentation/EmpleadosEndpoints.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "279bfccd2446dd8d5047c5c4953c6a03908aaae4ed17084d2ff8f924d1494c4c",
+        "bytes": 6654
+      },
+      {
+        "kind": "repository",
+        "id": "auditar",
+        "path": "src/Certus.Api/Modules/Auditoria/Application/RegistrarAccion.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "6fd09351d00c1779aaaac3b5805d695b204f51c12e154c738808ddfe347decb2",
+        "bytes": 1067
+      },
+      {
+        "kind": "repository",
+        "id": "puertos",
+        "path": "src/Certus.Api/Modules/Vacaciones/Application/Puertos.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "3f7e7b8ac55237cd1e37391750521a8efc53f16cf606c3b550499d34ddecad55",
+        "bytes": 1704
+      },
+      {
+        "kind": "repository",
+        "id": "adaptadores",
+        "path": "src/Certus.Api/Modules/Vacaciones/Infrastructure/Adaptadores.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "e89f1bb24338ee7e8dbb1247d7012cb759853ad4421435e6d234a5003d4fc468",
+        "bytes": 5108
+      },
+      {
+        "kind": "repository",
+        "id": "acceso",
+        "path": "src/Certus.Api/Modules/Auth/Application/DarAcceso.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "a4f2e374fe9c9338d1cd211e28fa2d72b5c3c60b6a93ac009ae9179910659bca",
+        "bytes": 2406
+      },
+      {
+        "kind": "repository",
+        "id": "asignar",
+        "path": "src/Certus.Api/Modules/Roles/Application/AdministrarRolDeEmpleado.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "b6a5dc4b24166daf7cf829c84aca75fc133fa2077f88444b147038c69708bc13",
+        "bytes": 3531
+      },
+      {
+        "kind": "repository",
+        "id": "solicitar",
+        "path": "src/Certus.Api/Modules/Vacaciones/Application/Solicitar.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "1522c976b8e8d16628802904e0b6c05fd6badbf0f0100a2a979bcab45f1be32f",
+        "bytes": 4500
+      },
+      {
+        "kind": "repository",
+        "id": "resolver",
+        "path": "src/Certus.Api/Modules/Vacaciones/Application/ResolverSolicitud.cs",
+        "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+        "sha256": "df4bf610b211a5a70753ad08253e67e229805d48c54fa92585af1b561d9862ab",
+        "bytes": 3045
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "editar-expediente",
+        "inline": true,
+        "sha256": "d61a96ec37ee72aeabd5ab437678b3538690ca2618fbc19227cb4547d6cb1029",
+        "bytes": 1330
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "mapa-modulos",
+        "inline": true,
+        "sha256": "9b3801cd7f1b126f576c82c8d6e7d6c98890815409cde5a3f5b0827c12fc908f",
+        "bytes": 2143
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "alta-persona",
+        "inline": true,
+        "sha256": "e75ea6e5fad0c73b861e565550819d4312334143e225ae6ae9a0892cc9ffebdf",
+        "bytes": 1519
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "flujo-vacaciones",
+        "inline": true,
+        "sha256": "d68b51c775a364b314b233b578c0f5dc1e8d0142e64e5fb65d0b79793d2e56e0",
+        "bytes": 2086
+      }
+    ]
+  }
+}

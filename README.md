@@ -4,7 +4,10 @@ API de recursos humanos en ASP.NET Core: usuarios, empleados, organización, rol
 
 | Documento | Para qué |
 |---|---|
+| [Arquitectura](docs/arquitectura.md) | Capas, dependencias entre módulos, datos, piezas compartidas y decisiones |
+| [Flujos](docs/flujos.md) | Qué pasa en una petición, al entrar, al guardar y en vacaciones |
 | [Módulos](docs/modulos.md) | Endpoints, reglas, permisos y tablas de cada módulo |
+| [Pendientes](docs/pendientes.md) | Lo que falta, decisiones por tomar y limitaciones |
 | [Salida a producción](docs/despliegue.md) | Instalación, proxy, comprobaciones, respaldos y vuelta atrás |
 | [Migración desde FastAPI](docs/migracion-csharp.md) | Cómo se hizo, el contrato y las diferencias aceptadas |
 | [`AGENTS.md`](AGENTS.md) | Reglas de trabajo |

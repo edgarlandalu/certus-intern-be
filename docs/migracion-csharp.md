@@ -137,8 +137,4 @@ imagen y su proyecto hasta que C# lleve un tiempo estable en producción. La sig
 
 ## Pendientes
 
-- Probar desde el frontend lo que falta, según el avance.
-- `test:contrato` del frontend todavía levanta el backend de Python; hay que apuntarlo a esta API.
-- Al desplegar: seguir [`despliegue.md`](despliegue.md) y definir `PROXIES_CONFIABLES`; sin ella, la auditoría guarda la IP del
-  proxy.
-- Confirmar quién mantendrá el sistema y dónde se desplegará.
+Están en [`pendientes.md`](pendientes.md). El avance de arriba queda como registro del 30 de diciembre de 2026.

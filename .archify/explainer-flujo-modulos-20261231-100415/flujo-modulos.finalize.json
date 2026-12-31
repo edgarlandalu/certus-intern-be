@@ -1,0 +1,992 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "showcase",
+  "startedAt": "2026-12-31T18:04:48.153Z",
+  "specification": {
+    "path": "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\candidate.archify.md",
+    "sha256": "e3acc0a25fef8499bddc8b03a2038c797bc2242c0fe20e18ab9955634a79c497",
+    "bytes": 8916
+  },
+  "artifact": {
+    "path": "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\flujo-modulos.html",
+    "sha256": "7ab23f1472be11ecbef044d9229121f9d2cd0cb26e042ad02b646b83b9b483b2",
+    "bytes": 2064317
+  },
+  "stages": {
+    "browser-check": {
+      "status": "not-run",
+      "execution": "not-requested"
+    },
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Users\\edgar.landa\\AppData\\Local\\Author Software\\nvm\\installs\\v24.23.0\\node.exe",
+        "C:\\Users\\edgar.landa\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "explainer",
+        "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\candidate.archify.md",
+        "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\flujo-modulos.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "e3acc0a25fef8499bddc8b03a2038c797bc2242c0fe20e18ab9955634a79c497",
+          "bytes": 8916
+        },
+        "validation": {
+          "checksPassed": 5,
+          "checkCount": 5,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1178,
+      "command": [
+        "C:\\Users\\edgar.landa\\AppData\\Local\\Author Software\\nvm\\installs\\v24.23.0\\node.exe",
+        "C:\\Users\\edgar.landa\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "explainer",
+        "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\candidate.archify.md",
+        "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\flujo-modulos.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "932d7e3d-a6ae-4875-9a8d-49f3b668352b",
+        "ok": true,
+        "command": "deliver",
+        "type": "explainer",
+        "input": "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\candidate.archify.md",
+        "output": "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\flujo-modulos.html",
+        "explainer": {
+          "preparedSha256": "b87c3d01592a48f536d35682f5828e0ca17ccb69ad8ff816fe797f588dfd85d1",
+          "dependencies": [
+            {
+              "kind": "repository",
+              "id": "sesion",
+              "path": "src/Certus.Api/Modules/Auth/Application/ValidarSesion.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "c0190a01b74a8ae61c8dd7d16828b9809c8fe67e29e5dc55f0f8bf537cd1e572",
+              "bytes": 953
+            },
+            {
+              "kind": "repository",
+              "id": "permiso",
+              "path": "src/Certus.Api/Modules/Roles/Application/ExigirPermiso.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "dce110cbe45981669fb7ee0aa71b03b4315b68f75291231236700abe7e548f51",
+              "bytes": 1096
+            },
+            {
+              "kind": "repository",
+              "id": "alcance",
+              "path": "src/Certus.Api/Modules/Roles/Application/ResolverAlcance.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "8724b556095d8b682767d4c3faf89437725bb8e2310d63b0f5ab6d0f4af81e7b",
+              "bytes": 1273
+            },
+            {
+              "kind": "repository",
+              "id": "editar",
+              "path": "src/Certus.Api/Modules/Empleados/Presentation/EmpleadosEndpoints.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "279bfccd2446dd8d5047c5c4953c6a03908aaae4ed17084d2ff8f924d1494c4c",
+              "bytes": 6654
+            },
+            {
+              "kind": "repository",
+              "id": "auditar",
+              "path": "src/Certus.Api/Modules/Auditoria/Application/RegistrarAccion.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "6fd09351d00c1779aaaac3b5805d695b204f51c12e154c738808ddfe347decb2",
+              "bytes": 1067
+            },
+            {
+              "kind": "repository",
+              "id": "puertos",
+              "path": "src/Certus.Api/Modules/Vacaciones/Application/Puertos.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "3f7e7b8ac55237cd1e37391750521a8efc53f16cf606c3b550499d34ddecad55",
+              "bytes": 1704
+            },
+            {
+              "kind": "repository",
+              "id": "adaptadores",
+              "path": "src/Certus.Api/Modules/Vacaciones/Infrastructure/Adaptadores.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "e89f1bb24338ee7e8dbb1247d7012cb759853ad4421435e6d234a5003d4fc468",
+              "bytes": 5108
+            },
+            {
+              "kind": "repository",
+              "id": "acceso",
+              "path": "src/Certus.Api/Modules/Auth/Application/DarAcceso.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "a4f2e374fe9c9338d1cd211e28fa2d72b5c3c60b6a93ac009ae9179910659bca",
+              "bytes": 2406
+            },
+            {
+              "kind": "repository",
+              "id": "asignar",
+              "path": "src/Certus.Api/Modules/Roles/Application/AdministrarRolDeEmpleado.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "b6a5dc4b24166daf7cf829c84aca75fc133fa2077f88444b147038c69708bc13",
+              "bytes": 3531
+            },
+            {
+              "kind": "repository",
+              "id": "solicitar",
+              "path": "src/Certus.Api/Modules/Vacaciones/Application/Solicitar.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "1522c976b8e8d16628802904e0b6c05fd6badbf0f0100a2a979bcab45f1be32f",
+              "bytes": 4500
+            },
+            {
+              "kind": "repository",
+              "id": "resolver",
+              "path": "src/Certus.Api/Modules/Vacaciones/Application/ResolverSolicitud.cs",
+              "revision": "1e4cb95d9f1647f14dc14968830d27febaf169f7",
+              "sha256": "df4bf610b211a5a70753ad08253e67e229805d48c54fa92585af1b561d9862ab",
+              "bytes": 3045
+            },
+            {
+              "kind": "diagram-spec",
+              "id": "editar-expediente",
+              "inline": true,
+              "sha256": "d61a96ec37ee72aeabd5ab437678b3538690ca2618fbc19227cb4547d6cb1029",
+              "bytes": 1330
+            },
+            {
+              "kind": "diagram-spec",
+              "id": "mapa-modulos",
+              "inline": true,
+              "sha256": "9b3801cd7f1b126f576c82c8d6e7d6c98890815409cde5a3f5b0827c12fc908f",
+              "bytes": 2143
+            },
+            {
+              "kind": "diagram-spec",
+              "id": "alta-persona",
+              "inline": true,
+              "sha256": "e75ea6e5fad0c73b861e565550819d4312334143e225ae6ae9a0892cc9ffebdf",
+              "bytes": 1519
+            },
+            {
+              "kind": "diagram-spec",
+              "id": "flujo-vacaciones",
+              "inline": true,
+              "sha256": "d68b51c775a364b314b233b578c0f5dc1e8d0142e64e5fb65d0b79793d2e56e0",
+              "bytes": 2086
+            }
+          ]
+        },
+        "specification": {
+          "sha256": "e3acc0a25fef8499bddc8b03a2038c797bc2242c0fe20e18ab9955634a79c497",
+          "bytes": 8916
+        },
+        "artifact": {
+          "sha256": "7ab23f1472be11ecbef044d9229121f9d2cd0cb26e042ad02b646b83b9b483b2",
+          "bytes": 2064317
+        },
+        "validation": {
+          "checksPassed": 5,
+          "checkCount": 5,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "updateNotice": {
+          "embedded": true,
+          "installedVersion": "3.3.5",
+          "availableVersion": "3.4.0"
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 412,
+      "command": [
+        "C:\\Users\\edgar.landa\\AppData\\Local\\Author Software\\nvm\\installs\\v24.23.0\\node.exe",
+        "C:\\Users\\edgar.landa\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\flujo-modulos.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\flujo-modulos.html",
+        "family": "explainer",
+        "artifact": {
+          "sha256": "7ab23f1472be11ecbef044d9229121f9d2cd0cb26e042ad02b646b83b9b483b2",
+          "bytes": 2064317
+        },
+        "checks": [
+          {
+            "name": "explainer_structure",
+            "ok": true,
+            "details": [
+              "116 unique DOM IDs"
+            ]
+          },
+          {
+            "name": "explainer_payload_identity",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "explainer_dependencies",
+            "ok": true,
+            "details": [
+              "15 frozen dependencies"
+            ]
+          },
+          {
+            "name": "explainer_native_diagrams",
+            "ok": true,
+            "details": [
+              "editar-expediente: pass",
+              "mapa-modulos: pass",
+              "alta-persona: pass",
+              "flujo-vacaciones: pass"
+            ]
+          },
+          {
+            "name": "explainer_caption_targets",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "diagnostics": [],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "issues": [],
+          "nativeDiagrams": [
+            {
+              "id": "editar-expediente",
+              "receipt": {
+                "ok": true,
+                "file": "<explainer:editar-expediente>",
+                "artifact": {
+                  "sha256": "94ca891aedeb19d1bf71cee6809d270fcb1bd5e1c02266176ac7bdd1262319b6",
+                  "bytes": 932997
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "showcase",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 0
+                  },
+                  "metrics": {
+                    "properCrossings": 0,
+                    "resolvedCrossovers": 0,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 0,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 28,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 11,
+                    "maxBends": 0,
+                    "routesOverSuggestedBends": 0,
+                    "maxStretch": 1,
+                    "routesOverSuggestedStretch": 0,
+                    "minSegmentPx": 156.8,
+                    "minInteriorSegmentPx": null,
+                    "shortSegmentCount": 0,
+                    "shortEndpointSegmentCount": 0,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [],
+                    "detours": []
+                  },
+                  "leadingSpace": {
+                    "measured": false,
+                    "reviewSuggested": false
+                  },
+                  "sequenceColumnSpace": {
+                    "measured": true,
+                    "columnFit": "spread",
+                    "participantCount": 5,
+                    "occupiedRight": 880,
+                    "viewBoxLeft": 0,
+                    "canvasWidth": 920,
+                    "emptyRightPx": 40,
+                    "emptyRightRatio": 0.043,
+                    "typicalParticipantWidth": 135,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "legacy-930",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 930,
+                    "actualBudgetPx": 930,
+                    "limit": "legacy",
+                    "requestedTargetPx": null,
+                    "requestedTargetMet": null,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "edge",
+                      "id": "cliente-to-auth-1",
+                      "from": "cliente",
+                      "to": "auth"
+                    },
+                    "minimumSourceTextPx": 11,
+                    "minimumProjectedTextPx": 11,
+                    "semanticTextCount": 12
+                  },
+                  "issues": []
+                }
+              }
+            },
+            {
+              "id": "mapa-modulos",
+              "receipt": {
+                "ok": true,
+                "file": "<explainer:mapa-modulos>",
+                "artifact": {
+                  "sha256": "46328b936713dba86c2dc37c1464ba3a072c78e88ce059a11cab3d0d6aff4b06",
+                  "bytes": 943376
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "showcase",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 0
+                  },
+                  "metrics": {
+                    "properCrossings": 0,
+                    "resolvedCrossovers": 4,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 0,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 5.5,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 7.5,
+                    "maxBends": 4,
+                    "routesOverSuggestedBends": 1,
+                    "maxStretch": 1.187,
+                    "routesOverSuggestedStretch": 0,
+                    "minSegmentPx": 16,
+                    "minInteriorSegmentPx": 27,
+                    "shortSegmentCount": 0,
+                    "shortEndpointSegmentCount": 0,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [
+                      {
+                        "left": {
+                          "id": "vacaciones-to-roles-1",
+                          "from": "vacaciones",
+                          "to": "roles",
+                          "label": "rol y alcance",
+                          "collectionIndex": 1,
+                          "artifactIndex": 2
+                        },
+                        "right": {
+                          "id": "vacaciones-to-organizacion-1",
+                          "from": "vacaciones",
+                          "to": "organizacion",
+                          "label": "encargados",
+                          "collectionIndex": 2,
+                          "artifactIndex": 3
+                        },
+                        "point": [
+                          272,
+                          210.5
+                        ],
+                        "sharedNode": "vacaciones"
+                      },
+                      {
+                        "left": {
+                          "id": "vacaciones-to-roles-1",
+                          "from": "vacaciones",
+                          "to": "roles",
+                          "label": "rol y alcance",
+                          "collectionIndex": 1,
+                          "artifactIndex": 2
+                        },
+                        "right": {
+                          "id": "organizacion-to-empleados-1",
+                          "from": "organizacion",
+                          "to": "empleados",
+                          "label": "si existe",
+                          "collectionIndex": 9,
+                          "artifactIndex": 10
+                        },
+                        "point": [
+                          652,
+                          210.5
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "vacaciones-to-organizacion-1",
+                          "from": "vacaciones",
+                          "to": "organizacion",
+                          "label": "encargados",
+                          "collectionIndex": 2,
+                          "artifactIndex": 3
+                        },
+                        "right": {
+                          "id": "usuarios-to-roles-1",
+                          "from": "usuarios",
+                          "to": "roles",
+                          "label": "último RH",
+                          "collectionIndex": 4,
+                          "artifactIndex": 5
+                        },
+                        "point": [
+                          272,
+                          296
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "usuarios-to-roles-1",
+                          "from": "usuarios",
+                          "to": "roles",
+                          "label": "último RH",
+                          "collectionIndex": 4,
+                          "artifactIndex": 5
+                        },
+                        "right": {
+                          "id": "organizacion-to-empleados-1",
+                          "from": "organizacion",
+                          "to": "empleados",
+                          "label": "si existe",
+                          "collectionIndex": 9,
+                          "artifactIndex": 10
+                        },
+                        "point": [
+                          914,
+                          282
+                        ]
+                      }
+                    ],
+                    "crowdedSides": [
+                      {
+                        "node": "vacaciones",
+                        "label": "vacaciones",
+                        "side": "right",
+                        "relationships": 4,
+                        "sidePx": 60,
+                        "neededPx": 74
+                      }
+                    ],
+                    "detours": [
+                      {
+                        "relationship": {
+                          "id": "auth-to-empleados-1",
+                          "from": "auth",
+                          "to": "empleados",
+                          "label": "si está activo",
+                          "collectionIndex": 8,
+                          "artifactIndex": 9
+                        },
+                        "bends": 4,
+                        "stretch": 1.123,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "roles",
+                            "label": "roles",
+                            "box": [
+                              868,
+                              80,
+                              120,
+                              60
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "leadingSpace": {
+                    "measured": true,
+                    "emptyTopPx": 44,
+                    "emptyTopRatio": 0.112,
+                    "occupiedTop": 44,
+                    "viewBoxTop": 0,
+                    "canvasHeight": 394,
+                    "typicalNodeHeight": 60,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "recognized-declared-wide",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 1222.5,
+                    "actualBudgetPx": 1222.5,
+                    "actualReaderWidth": 1252.5,
+                    "desiredReaderWidth": 1252.5,
+                    "viewportCap": 1376,
+                    "limit": "source-size",
+                    "requestedTargetPx": 7.5,
+                    "requestedTargetMet": true,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "edge",
+                      "id": "vacaciones-to-empleados-1",
+                      "from": "vacaciones",
+                      "to": "empleados"
+                    },
+                    "minimumSourceTextPx": 8,
+                    "minimumProjectedTextPx": 7.5,
+                    "semanticTextCount": 18
+                  },
+                  "issues": []
+                }
+              }
+            },
+            {
+              "id": "alta-persona",
+              "receipt": {
+                "ok": true,
+                "file": "<explainer:alta-persona>",
+                "artifact": {
+                  "sha256": "857c029d9b51db6291d6d24f169d93368f81e452ddac41d754ae57f24d6b7be7",
+                  "bytes": 932559
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "showcase",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 0
+                  },
+                  "metrics": {
+                    "properCrossings": 0,
+                    "resolvedCrossovers": 0,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 0,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 22,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 7.140115163147793,
+                    "maxBends": 0,
+                    "routesOverSuggestedBends": 0,
+                    "maxStretch": 1,
+                    "routesOverSuggestedStretch": 0,
+                    "minSegmentPx": 8,
+                    "minInteriorSegmentPx": null,
+                    "shortSegmentCount": 2,
+                    "shortEndpointSegmentCount": 2,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [],
+                    "detours": []
+                  },
+                  "leadingSpace": {
+                    "measured": false,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "legacy-930",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 930,
+                    "actualBudgetPx": 930,
+                    "limit": "legacy",
+                    "requestedTargetPx": null,
+                    "requestedTargetMet": null,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "edge",
+                      "id": "dirige-to-cuenta-1",
+                      "from": "dirige",
+                      "to": "cuenta"
+                    },
+                    "minimumSourceTextPx": 8,
+                    "minimumProjectedTextPx": 7.140115163147793,
+                    "semanticTextCount": 8
+                  },
+                  "issues": []
+                }
+              }
+            },
+            {
+              "id": "flujo-vacaciones",
+              "receipt": {
+                "ok": true,
+                "file": "<explainer:flujo-vacaciones>",
+                "artifact": {
+                  "sha256": "2ef0ef4af760cb78f1fdefcbfb1cd194926a99bcc6b7f3863c6afa4d41d34158",
+                  "bytes": 936517
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "showcase",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 0
+                  },
+                  "metrics": {
+                    "properCrossings": 0,
+                    "resolvedCrossovers": 0,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 0,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 15,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 8,
+                    "maxBends": 0,
+                    "routesOverSuggestedBends": 0,
+                    "maxStretch": 1,
+                    "routesOverSuggestedStretch": 0,
+                    "minSegmentPx": 8,
+                    "minInteriorSegmentPx": null,
+                    "shortSegmentCount": 4,
+                    "shortEndpointSegmentCount": 4,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [],
+                    "detours": []
+                  },
+                  "leadingSpace": {
+                    "measured": false,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "legacy-930",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 930,
+                    "actualBudgetPx": 930,
+                    "limit": "legacy",
+                    "requestedTargetPx": null,
+                    "requestedTargetMet": null,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "edge",
+                      "id": "turno-to-rechazada-1",
+                      "from": "turno",
+                      "to": "rechazada"
+                    },
+                    "minimumSourceTextPx": 8,
+                    "minimumProjectedTextPx": 8,
+                    "semanticTextCount": 12
+                  },
+                  "issues": []
+                }
+              }
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "932d7e3d-a6ae-4875-9a8d-49f3b668352b"
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\flujo-modulos.finalize.json",
+    "summaryReceipt": "C:\\Users\\edgar.landa\\Documents\\Proyectos-Certus\\certus-intern-be\\.archify\\explainer-flujo-modulos-20261231-100415\\flujo-modulos.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-12-31T18:04:54.336Z",
+  "durationMs": 6183,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.4.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
+    "severity": "normal",
+    "summary": "Ships offline Direct Edit, four hand-drawn presets, Direction 1 icons, .pptx/.excalidraw export, Big-3 layout upgrades, and Kotlin/TS fixes.",
+    "checkedAt": "2026-12-22T22:12:25.602Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.5 → 3.4.0. A previous check at 2026-12-22T22:12:25.602Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
+  }
+}
